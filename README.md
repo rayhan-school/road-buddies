@@ -148,6 +148,19 @@ Add a new puzzle card by adding an entry to `mazeKinds` (a `mode`, a small `art`
 `levels`). `src/games/maze/mazeGen.js` (pure, tested) builds every puzzle with exactly one way through.
 Medium and Hard use the number pad for Follow the Road and Hop Along. A wrong move wobbles and the car backs up.
 
+## Smart Puzzles
+
+Thinking and number-sense puzzles (`src/data/puzzles.js` for the cards, `src/games/puzzles/` for the logic).
+Same flow as Maze: pick a picture card (with a line for parents), then Easy / Medium / Hard, then 3 rounds.
+
+| Card | How it plays | Easy → Hard |
+|---|---|---|
+| Number Bonds | drag the missing part into the empty circle; a ten frame shows the dots | wholes of 3-5 → 10 → 11-20 |
+| Robot Adds | the robot adds its number; drag the answers into the 3 boxes | to 5 → to 10 → to 20 |
+| Color Code | a key says 1 = red, 2 = green...; tap the stars in the order of the code | 4 colors, 3 steps → 8 colors, 5 steps |
+
+A puzzle module is `{ id, tasks, make(level, rng), render(task, { onAnswer, onAllDone }) }`; `make` is pure and tested.
+
 ## Add a character
 
 Add one entry to `src/data/characters.js`:

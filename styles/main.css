@@ -827,3 +827,50 @@ html.reduce-motion .bubble.show { animation: none !important; opacity: 1; }
   .mz-about { display: none; }
   .banner-dots .dots-svg { height: 30px; }
 }
+
+/* ===== Smart Puzzles ===== */
+.hub-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pz-play { background: linear-gradient(#F4EEFF, #E9E0FA); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 70px 16px 60px; }
+.pz-stage { background: #fff; border-radius: 30px; padding: 18px 26px; box-shadow: var(--shadow); max-width: 100%; transition: box-shadow calc(250ms * var(--dur)); }
+.pz-stage.good { box-shadow: 0 0 0 8px #9BE59B, var(--shadow); }
+.pz-progress { bottom: 12px; }
+.pz-tiles { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.pz-tile { width: 84px; height: 84px; border-radius: 22px; border: 4px solid #2B2140; background: #FFE066; font-size: 40px; font-weight: 900; cursor: grab; box-shadow: 0 5px 0 rgba(0,0,0,.18); }
+.pz-bonds { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.pz-bonds .bond-top, .pz-bonds .bond-slot { width: 90px; height: 90px; font-size: 40px; }
+.bond-slot.good { border-style: solid; border-color: #2F9E6B; background: #E3F8EC; }
+.pz-frames { display: flex; gap: 10px; --cell-size: 38px; }
+.pz-frame .tf-counter.k-ghost { border-color: #9E94B8; }
+.pz-robot { display: grid; grid-template-columns: auto auto; grid-template-areas: "bot rows" "tiles tiles"; gap: 10px 26px; align-items: center; }
+.robot-left { grid-area: bot; display: flex; flex-direction: column; align-items: center; }
+.robot-art svg { width: 110px; height: auto; display: block; }
+.robot-n { font-size: 40px; font-weight: 900; background: #E3F4FF; border-radius: 18px; padding: 0 14px; }
+.robot-rows { grid-area: rows; display: grid; gap: 10px; }
+.robot-row { display: flex; align-items: center; gap: 12px; font-size: 34px; font-weight: 900; }
+.robot-b { min-width: 86px; }
+.robot-box { width: 78px; height: 64px; border-radius: 16px; border: 4px dashed #5B5070; display: grid; place-items: center; }
+.robot-box.good { border-style: solid; border-color: #2F9E6B; background: #E3F8EC; }
+.pz-robot .pz-tiles { grid-area: tiles; }
+.pz-colors { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.cc-key { display: flex; gap: 6px; }
+.cc-key-cell { display: flex; flex-direction: column; align-items: center; font-size: 18px; }
+.cc-key-cell span { width: 34px; height: 26px; border-radius: 6px; display: block; }
+.cc-code { display: flex; gap: 8px; font-size: 34px; font-weight: 900; }
+.cc-num { width: 52px; height: 52px; border-radius: 14px; border: 3px solid var(--line); display: grid; place-items: center; }
+.cc-num.now { border-color: var(--ink); background: #FFF3B0; animation: pulse calc(1.2s * var(--dur)) ease-in-out infinite; }
+.cc-num.ok { background: #E3F8EC; border-color: #2F9E6B; }
+.cc-ring { position: relative; width: min(60vmin, 360px); aspect-ratio: 1; border-radius: 50%; border: 3px solid #E6E0F2; }
+.cc-lines, .cc-lines svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cc-star { position: absolute; width: 68px; height: 68px; transform: translate(-50%, -50%); border: 0; background: transparent; cursor: pointer; padding: 0; }
+.cc-star svg { width: 100%; height: 100%; }
+.cc-star.done { filter: drop-shadow(0 0 6px #FFD43B); transform: translate(-50%, -50%) scale(1.1); }
+@media (max-width: 900px) { .hub-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } }
+@media (max-height: 520px) {
+  .pz-play { padding: 56px 12px 40px; }
+  .pz-stage { padding: 8px 14px; }
+  .pz-tile { width: 64px; height: 64px; font-size: 30px; }
+  .pz-bonds .bond-top, .pz-bonds .bond-slot { width: 62px; height: 62px; font-size: 28px; }
+  .pz-frames { --cell-size: 26px; }
+  .robot-art svg { width: 70px; } .robot-row { font-size: 26px; } .robot-box { width: 62px; height: 48px; }
+  .cc-ring { width: 46vmin; } .cc-star { width: 52px; height: 52px; } .cc-num { width: 42px; height: 42px; font-size: 26px; }
+}

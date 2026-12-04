@@ -13,6 +13,8 @@ export const games = [
     start: (app, { difficulty, step }) => app.go('raceCup', { difficulty, step }) },
   { id: 'maze', nameKey: 'game.maze', aboutKey: 'about.maze', targetKey: 'target.maze', art: gameArt.maze, ready: true, levels: true,
     open: (app) => app.go('mazeHome') },
+  { id: 'puzzles', nameKey: 'game.puzzles', aboutKey: 'about.puzzles', targetKey: 'target.puzzles', art: gameArt.puzzles, ready: true, levels: true,
+    open: (app) => app.go('puzzleHome') },
   { id: 'colorByCode', nameKey: 'game.colorByCode', aboutKey: 'about.colorByCode', targetKey: 'target.colorByCode', art: gameArt.colorByCode, ready: true, levels: true,
     start: (app, { difficulty, step }) => app.go('colorPick', { difficulty, step }) },
 ];

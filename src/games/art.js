@@ -47,4 +47,12 @@ export const gameArt = {
     <rect x="14" y="12" width="30" height="16" rx="8" fill="#FF8FAB"/><rect x="50" y="12" width="30" height="16" rx="8" fill="#8EC5FF"/>
     <text x="29" y="24" text-anchor="middle" font-size="11" font-weight="800" fill="#2B2140" font-family="Trebuchet MS,sans-serif">6</text>
     <text x="65" y="24" text-anchor="middle" font-size="11" font-weight="800" fill="#2B2140" font-family="Trebuchet MS,sans-serif">5</text></svg>`,
+
+  puzzles: `<svg viewBox="0 0 200 150" aria-hidden="true">
+    <rect width="200" height="150" rx="22" fill="#F0E8FF"/>
+    <path d="M100 30 C70 30 52 50 54 74 C56 96 74 104 78 120 H122 C126 104 144 96 146 74 C148 50 130 30 100 30Z" fill="#FFC9E3" stroke="#2B2140" stroke-width="4"/>
+    <path d="M100 34 V116 M70 60 Q84 66 100 58 M130 60 Q116 66 100 58 M66 88 Q82 92 100 84 M134 88 Q118 92 100 84" stroke="#2B2140" stroke-width="3" fill="none"/>
+    <rect x="82" y="120" width="36" height="14" rx="5" fill="#B9B3C8" stroke="#2B2140" stroke-width="3"/>
+    <circle cx="160" cy="34" r="16" fill="#FFD43B"/><path d="M160 12 V4 M182 34 H190 M176 18 L182 12" stroke="#FFD43B" stroke-width="4" stroke-linecap="round"/>
+    <rect x="16" y="20" width="26" height="26" rx="6" fill="#74C0FC" stroke="#2B2140" stroke-width="3"/><text x="29" y="40" text-anchor="middle" font-size="18" font-weight="900" font-family="Trebuchet MS,sans-serif">?</text></svg>`,
 };
