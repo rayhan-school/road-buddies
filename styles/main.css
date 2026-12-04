@@ -799,3 +799,31 @@ html.reduce-motion .bubble.show { animation: none !important; opacity: 1; }
   .answer-token { width: 70px; height: 70px; font-size: 32px; border-width: 4px; }
   .answer-token.wide { width: 120px; font-size: 22px; }
 }
+
+/* ===== Maze cards (smart puzzles) ===== */
+.mz-home { justify-content: flex-start; padding-top: 90px; }
+.mz-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; width: min(100%, 940px); }
+.mz-card { display: flex; align-items: center; gap: 16px; border: 0; background: #fff; border-radius: 26px; padding: 12px; box-shadow: var(--shadow); cursor: pointer; text-align: start; }
+.mz-card:active { transform: scale(.97); }
+.mz-art svg { width: 170px; height: auto; display: block; border-radius: 16px; }
+.mz-art.small svg { width: 120px; }
+.mz-text { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.mz-name { font-size: clamp(20px, 2.8vmin, 26px); font-weight: 900; }
+.mz-about { font-size: 15px; color: var(--ink-soft); line-height: 1.25; }
+.mz-head { display: flex; align-items: center; gap: 16px; }
+.maze-dots { display: flex; align-items: center; justify-content: center; gap: 3px; width: 100%; padding: 4px; }
+.maze-dots .dots-svg { height: calc(var(--S) * .32); width: auto; max-width: 100%; }
+.mode-match .maze-dots .dots-svg, .maze-tile .maze-dots:only-child .dots-svg { height: calc(var(--S) * .38); }
+.dot-plus { font-weight: 900; font-size: calc(var(--S) * .22); }
+.banner-dots { display: inline-flex; align-items: center; gap: 6px; }
+.banner-dots .dots-svg { height: 40px; width: auto; }
+.banner-dots .dot-plus { font-size: 32px; }
+.dots-svg.faint { opacity: .0; width: 0; }
+@media (max-width: 760px) { .mz-grid { grid-template-columns: 1fr; } }
+@media (max-height: 520px) {
+  .mz-home { padding-top: 70px; }
+  .mz-grid { gap: 10px; }
+  .mz-art svg { width: 120px; }
+  .mz-about { display: none; }
+  .banner-dots .dots-svg { height: 30px; }
+}

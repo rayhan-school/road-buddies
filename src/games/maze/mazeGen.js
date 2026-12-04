@@ -1,6 +1,10 @@
 import { makeQuestion } from '../../math/generator.js';
 import { makeDistractors } from '../../math/distractors.js';
 import { numericStep } from '../colorByCode/coloring.js';
+import { splitDots } from '../../engine/dots.js';
+
+// Small sums for the dot version (Easy): a + b with both at least 1 and the answer up to 5.
+const DOT_STEP = { skill: 'dots5', forms: ['result'], operations: ['+'], numberSet: { min: 0, max: 5 } };
 
 // Pure maze generators. Each returns a board with exactly one way through:
 //   { mode, rows, cols, start, finish, path: [[r,c],...], tiles: {"r,c": {...}}, edges: {"r,c|r,c": label} }
@@ -103,16 +107,18 @@ export function makePathMaze(cfg, step, range, rng) {
 
 /** Number Chain: tiles hold numbers; the sign says +n / -n; go to the tile you land on. */
 export function makeChainMaze(cfg, step, range, rng) {
-  const { rows, cols, jump = 3 } = cfg;
+  const { rows, cols, jump = 3, free = false, forwardOnly = false } = cfg;
+  if (cfg.max) range = { min: free ? 1 : 0, max: cfg.max };
   for (let attempt = 0; attempt < 300; attempt++) {
     const path = randomPath(rows, cols, rng, Math.min(rows * cols, rows + cols + 1));
-    const values = [rng.int(range.min + 1, range.max - 1)];
+    const values = [free ? rng.int(range.min, range.max) : rng.int(range.min, forwardOnly ? Math.max(range.min, range.max - path.length * jump) : range.max - 1)];
     const ops = [];
     let ok = true;
     for (let i = 1; i < path.length; i++) {
       const prev = values[i - 1];
       const options = [];
-      for (let d = 1; d <= jump; d++) { if (prev + d <= range.max) options.push(d); if (prev - d >= range.min) options.push(-d); }
+      if (free) { for (let v = range.min; v <= range.max; v++) if (v !== prev) options.push(v - prev); }   // any new amount
+      else for (let d = 1; d <= jump; d++) { if (prev + d <= range.max) options.push(d); if (!forwardOnly && prev - d >= range.min) options.push(-d); }
       if (!options.length) { ok = false; break; }
       const d = rng.pick(options);
       ops.push(d); values.push(prev + d);
@@ -141,7 +147,8 @@ export function makeChainMaze(cfg, step, range, rng) {
       for (let t = 0; t < 50; t++) { const x = rng.int(range.min, range.max); if (!bad.has(x)) { v = x; break; } }
       tiles[k] = { value: v ?? range.min };
     }
-    return { mode: 'chain', rows, cols, start: path[0], finish: path[path.length - 1], path, tiles, ops, values };
+    if (free) for (const tl of Object.values(tiles)) tl.groups = splitDots(tl.value, rng);
+    return { mode: free ? 'match' : 'chain', rows, cols, start: path[0], finish: path[path.length - 1], path, tiles, ops, values };
   }
   throw new Error('could not build a number chain');
 }
@@ -149,6 +156,18 @@ export function makeChainMaze(cfg, step, range, rng) {
 /** Target Tiles: only tiles equal to the target are road. Optional second target from the half-way flag. */
 export function makeTargetMaze(cfg, step, range, rng) {
   const { rows, cols, changeTarget = false } = cfg;
+  if (cfg.dots) {
+    const target = rng.int(2, 6);
+    const path = randomPath(rows, cols, rng, rows + cols - 1);   // a short path leaves more tiles to avoid
+    const tiles = {};
+    path.forEach((p, i) => { tiles[key(...p)] = { answer: target, value: target, groups: splitDots(target, rng), index: i }; });
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      if (tiles[key(r, c)]) continue;
+      let v = rng.int(1, 7); if (v === target) v = target === 7 ? 6 : target + 1;
+      tiles[key(r, c)] = { answer: v, value: v, groups: splitDots(v, rng) };
+    }
+    return { mode: 'target', dots: true, rows, cols, start: path[0], finish: path[path.length - 1], path, tiles, targets: [target, target], flagAt: -1 };
+  }
   const bank = questionBank(step, rng);
   const answers = bank.answers.filter((v) => (bank.answers.length > 4 ? v >= 2 : true));
   const t1 = rng.pick(answers);
@@ -171,6 +190,9 @@ export function makeTargetMaze(cfg, step, range, rng) {
 }
 
 export function makeMaze(cfg, step, range, rng) {
+  if (cfg.mode === 'match') return makeChainMaze({ ...cfg, free: true }, step, range, rng);
+  if (cfg.mode === 'chain' && cfg.jump <= 2) return makeChainMaze({ ...cfg, forwardOnly: true }, step, range, rng);   // Easy: count on
+  if (cfg.mode === 'path' && cfg.dots) return { ...makePathMaze(cfg, DOT_STEP, { min: 0, max: 6 }, rng), dots: true };
   const make = { path: makePathMaze, chain: makeChainMaze, target: makeTargetMaze }[cfg.mode];
   return make(cfg, step, range, rng);
 }
@@ -187,7 +209,7 @@ export function checkMove(board, pos, move) {
   if (board.mode === 'path') {
     return board.edges[edgeKey(here, next)] === move ? { ok: true, to: pos + 1 } : { ok: false };
   }
-  if (board.mode === 'chain') {
+  if (board.mode === 'chain' || board.mode === 'match') {
     return board.values[pos + 1] === move ? { ok: true, to: pos + 1 } : { ok: false };
   }
   // target: allow any path tile further along that is a neighbour and still matches (never a different target)

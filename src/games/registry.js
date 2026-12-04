@@ -12,13 +12,13 @@ export const games = [
   { id: 'race', nameKey: 'game.race', aboutKey: 'about.race', targetKey: 'target.race', art: gameArt.race, ready: true, levels: true,
     start: (app, { difficulty, step }) => app.go('raceCup', { difficulty, step }) },
   { id: 'maze', nameKey: 'game.maze', aboutKey: 'about.maze', targetKey: 'target.maze', art: gameArt.maze, ready: true, levels: true,
-    start: (app, { difficulty, step }) => app.go('mazePick', { difficulty, step }) },
+    open: (app) => app.go('mazeHome') },
   { id: 'colorByCode', nameKey: 'game.colorByCode', aboutKey: 'about.colorByCode', targetKey: 'target.colorByCode', art: gameArt.colorByCode, ready: true, levels: true,
     start: (app, { difficulty, step }) => app.go('colorPick', { difficulty, step }) },
 ];
 
 export const getGame = (id) => games.find((g) => g.id === id);
 export function openGame(app, game) {
-  if (game.levels) app.go('levels', { gameId: game.id });
-  else game.open(app);
+  if (game.open) game.open(app);           // games with their own first screen (Road Buddies map, Maze cards)
+  else app.go('levels', { gameId: game.id });
 }

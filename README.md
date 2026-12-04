@@ -131,18 +131,22 @@ Each has 3 steps. A step unlocks with 1 star on the step before; an adult can se
   crayon first and tap every matching part. Wrong = a wobble; after 2 tries the right crayon glows.
   Filled parts show their number, so colour is never the only clue. Finished pictures go into the sticker album.
 
-## Maze
+## Maze (smart puzzles)
 
-Three kinds of maze, set per level step in `src/data/mazes.js` (2 mazes per step):
+The Maze screen is a list of picture cards, one per puzzle, each with a line for parents on what it trains
+(`src/data/mazes.js`). Children pick a card, then Easy / Medium / Hard inside that card, then one of 3 puzzles
+(the 3rd is a little bigger).
 
-- **Answer Path**: boxes with equations joined by roads with numbers. Solve your box, take the road with the answer.
-- **Number Chain**: number tiles; the sign says +3 / −2; go to the tile you land on.
-- **Target Tiles**: only drive on tiles that make the target number; on Hard the target changes at a flag tile.
+| Card | What it is | Easy |
+|---|---|---|
+| Follow the Road | solve the box, take the road with the answer | sums shown as dots (●● + ●) |
+| Hop Along | hop by the number on the sign | +1 and +2 only (counting on) |
+| Find the Number | drive only on tiles that make the number | tiles show dots |
+| Dot Match | find the tile with the right number of dots | up to 5 dots |
 
-`src/games/maze/mazeGen.js` (pure, tested) builds every maze with exactly one way through. On Medium and Hard,
-Answer Path and Number Chain are answered with the number pad; Target Tiles are tapped. Arrow keys work too.
-A wrong move wobbles and the car backs up (no penalty). Finished level steps add a maze trophy to the album.
-Hard mazes are best on a tablet; on small phones the boards get small.
+Add a new puzzle card by adding an entry to `mazeKinds` (a `mode`, a small `art` picture, text keys and
+`levels`). `src/games/maze/mazeGen.js` (pure, tested) builds every puzzle with exactly one way through.
+Medium and Hard use the number pad for Follow the Road and Hop Along. A wrong move wobbles and the car backs up.
 
 ## Add a character
 

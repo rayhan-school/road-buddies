@@ -2,7 +2,10 @@ import { h, iconButton, wait } from '../../ui/dom.js';
 import { icons } from '../../ui/icons.js';
 import { t } from '../../data/i18n/index.js';
 import { getDifficulty, typesAnswer } from '../../data/difficulty.js';
-import { getMazeStep, MAZES_PER_STEP } from '../../data/mazes.js';
+import { mazeKinds, getMazeKind, mazeConfig, MAZES_PER_LEVEL } from '../../data/mazes.js';
+import { dotsSvg } from '../../ui/dotsSvg.js';
+import { gameLevel } from '../../save/store.js';
+import { difficulties } from '../../data/difficulty.js';
 import { makeMaze, checkMove, key, edgeKey } from './mazeGen.js';
 import { equationText } from '../colorByCode/coloring.js';
 import { questionSpeech } from '../../ui/signboard.js';
@@ -20,43 +23,81 @@ const MODE_ICON = {
   path: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="4" width="14" height="14" rx="3" fill="currentColor"/><rect x="30" y="30" width="14" height="14" rx="3" fill="currentColor"/><path d="M18 11 H37 V30" stroke="currentColor" stroke-width="4" fill="none"/></svg>`,
   chain: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 30 Q16 12 24 30 Q32 12 42 30" stroke="currentColor" stroke-width="4" fill="none"/><path d="M38 24 L42 30 L35 31" stroke="currentColor" stroke-width="4" fill="none"/></svg>`,
   target: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="4" fill="none"/><circle cx="24" cy="24" r="10" stroke="currentColor" stroke-width="4" fill="none"/><circle cx="24" cy="24" r="3" fill="currentColor"/></svg>`,
+  match: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="14" width="16" height="20" rx="4" fill="currentColor"/><path d="M22 24 H30" stroke="currentColor" stroke-width="4"/><circle cx="36" cy="18" r="4" fill="currentColor"/><circle cx="42" cy="30" r="4" fill="currentColor"/><circle cx="32" cy="30" r="4" fill="currentColor"/></svg>`,
 };
 const FLAG = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 44 V6" stroke="#2B2140" stroke-width="4"/>${[0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => `<rect x="${13 + c * 7}" y="${7 + r * 7}" width="7" height="7" fill="${(r + c) % 2 ? '#2B2140' : '#fff'}"/>`).join('')).join('')}</svg>`;
 const signed = (d) => (d > 0 ? `+${d}` : `−${-d}`);
 
-/** Maze picker for one level step (2 mazes). */
-export function mazePick(app, { difficulty, step }) {
+/** Maze home: one picture card per puzzle, with a line for parents on what it trains. */
+export function mazeHome(app) {
   const profile = app.store.active();
   if (!profile) { queueMicrotask(() => app.go('home')); return { el: h('div.screen') }; }
-  const cfg = getMazeStep(difficulty, step);
-  const row = h('div.step-row');
-  for (let i = 0; i < MAZES_PER_STEP; i++) {
-    const open = isRoundUnlocked(profile, 'maze', difficulty, step, i);
-    row.append(h('div.world-stop', {},
-      h(`button.world-node.maze-node${open ? '' : '.locked'}`, {
-        type: 'button', disabled: !open, 'aria-label': `${t('maze.n', { n: i + 1 })}${open ? '' : ', ' + t('world.locked')}`,
-        onclick: () => { sound.play('select'); app.go('maze', { difficulty, step, round: i }); },
-      }, h('span.world-num', {}, String(i + 1)), h('span.world-icon', { html: open ? MODE_ICON[cfg.mode] : icons.lock })),
-      starsRow(roundStars(profile, 'maze', difficulty, step, i))));
+  const grid = h('div.mz-grid');
+  for (const k of mazeKinds) {
+    grid.append(h('button.mz-card', {
+      type: 'button', 'aria-label': `${t(k.nameKey)}. ${t(k.aboutKey)}`,
+      onclick: () => { sound.play('select'); app.go('mazeKind', { kind: k.id }); },
+    },
+    h('span.mz-art', { html: k.art }),
+    h('span.mz-text', {},
+      h('span.mz-name', {}, t(k.nameKey)),
+      h('span.mz-about', {}, t(k.aboutKey)),
+      h('span.hub-target', {}, t(k.skillKey)))));
   }
-  const el = h('div.screen.menu.maze-pick', {},
-    iconButton(icons.back, t('btn.back'), () => app.go('levels', { gameId: 'maze' }), 'corner-home'),
-    h('h1.title', {}, h('span.title-icon', { html: MODE_ICON[cfg.mode] }), t(`maze.mode.${cfg.mode}`)),
-    h('p.maze-how', {}, t(`maze.how.${cfg.mode}`)),
-    row,
-    iconButton(icons.book, t('album.title'), () => app.go('album'), 'album-btn'));
-  speech.say(t(`maze.how.${cfg.mode}`));
+  const el = h('div.screen.menu.mz-home', {},
+    iconButton(icons.home, t('btn.home'), () => app.go('home'), 'corner-home'),
+    h('h1.title', {}, t('game.maze')),
+    grid);
+  speech.say(t('mz.pick'));
   return { el };
 }
 
-export function mazeScreen(app, { difficulty, step, round = 0 }) {
+/** One puzzle card: Easy / Medium / Hard, then 3 puzzles (each a little bigger). */
+export function mazeKindScreen(app, { kind }) {
+  const profile = app.store.active();
+  if (!profile) { queueMicrotask(() => app.go('home')); return { el: h('div.screen') }; }
+  const k = getMazeKind(kind);
+  const kIdx = mazeKinds.indexOf(k);
+  let level = gameLevel(profile, 'maze');
+  const diffRow = h('div.diff-row');
+  const row = h('div.step-row');
+  const render = () => {
+    row.innerHTML = '';
+    for (let i = 0; i < MAZES_PER_LEVEL; i++) {
+      const open = isRoundUnlocked(profile, 'mazes', level, kIdx, i);
+      row.append(h('div.world-stop', {},
+        h(`button.world-node.maze-node${open ? '' : '.locked'}`, {
+          type: 'button', disabled: !open, 'aria-label': `${t('maze.n', { n: i + 1 })}${open ? '' : ', ' + t('world.locked')}`,
+          onclick: () => { sound.play('select'); app.go('maze', { kind: k.id, difficulty: level, round: i }); },
+        }, h('span.world-num', {}, String(i + 1)), h('span.world-icon', { html: open ? MODE_ICON[k.mode] : icons.lock })),
+        starsRow(roundStars(profile, 'mazes', level, kIdx, i))));
+    }
+  };
+  for (const d of difficulties) {
+    const b = h(`button.diff-btn.diff-${d.id}`, { type: 'button', 'aria-pressed': String(d.id === level),
+      onclick: () => { sound.play('select'); level = d.id; app.store.setGameLevel(profile.id, 'maze', level); diffRow.querySelectorAll('.diff-btn').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); speech.say(t(d.nameKey)); render(); } }, t(d.nameKey));
+    diffRow.append(b);
+  }
+  render();
+  const el = h('div.screen.menu.maze-pick', {},
+    iconButton(icons.back, t('btn.back'), () => app.go('mazeHome'), 'corner-home'),
+    h('div.mz-head', {}, h('span.mz-art.small', { html: k.art }), h('div', {}, h('h1.title', {}, t(k.nameKey)), h('p.maze-how', {}, t(k.aboutKey)))),
+    diffRow, row);
+  speech.say(`${t(k.nameKey)}. ${t(k.aboutKey)}`);
+  return { el };
+}
+
+export function mazeScreen(app, { kind = 'road', difficulty = 'easy', round = 0 }) {
   const profile = app.store.active();
   if (!profile) { queueMicrotask(() => app.go('home')); return { el: h('div.screen') }; }
   const diff = getDifficulty(difficulty);
-  const cfg = getMazeStep(difficulty, step);
+  const k = getMazeKind(kind);
+  const kIdx = mazeKinds.indexOf(k);
+  const cfg = mazeConfig(k, difficulty, round);
   const rng = createRng();
-  const board = makeMaze(cfg, diff.steps[step], { min: 0, max: diff.range }, rng);
-  const typed = cfg.mode !== 'target' && diff.answer === 'type';
+  const board = makeMaze(cfg, diff.steps[Math.min(round, 2)], { min: 0, max: diff.range }, rng);
+  // the number pad only for Follow the Road / Hop Along on Medium and Hard; dots and matching are tapped
+  const typed = (board.mode === 'path' || board.mode === 'chain') && !board.dots && diff.answer === 'type';
   const buddy = getCharacter(profile.animal);
   const color = getColor(profile.color);
   let pos = 0;
@@ -71,7 +112,7 @@ export function mazeScreen(app, { difficulty, step, round = 0 }) {
   const wrap = h('div.maze-wrap', {}, boardEl);
   const pad = createNumberPad({ maxDigits: 2, onChange: (txt) => { const b = banner.querySelector('.q-box'); if (b) b.textContent = txt || '?'; }, onSubmit: (v) => attempt(v, null) });
   const el = h(`div.screen.maze.mode-${cfg.mode}${typed ? '.typing' : ''}`, {},
-    iconButton(icons.back, t('btn.back'), () => app.go('mazePick', { difficulty, step }), 'corner-home'),
+    iconButton(icons.back, t('btn.back'), () => app.go('mazeKind', { kind }), 'corner-home'),
     banner, wrap, pad.el);
 
   const tileEls = {};
@@ -86,14 +127,17 @@ export function mazeScreen(app, { difficulty, step, round = 0 }) {
       const isStart = r === board.start[0] && c === board.start[1];
       const isFinish = r === board.finish[0] && c === board.finish[1];
       let text = '';
+      let html = null;
       if (board.mode === 'chain') text = String(tile.value);
       else if (tile.finish) text = '';
+      else if (tile.groups) { html = dotsSvg(tile.groups); text = String(tile.value); }          // dots instead of numbers
+      else if (board.dots && tile.q) { html = dotsSvg([tile.q.a]) + '<span class="dot-plus">+</span>' + dotsSvg([tile.q.b]); text = equationText(tile.q); }
       else text = equationText(tile.q);
       const b = h(`button.maze-tile${isStart ? '.start' : ''}${isFinish ? '.finish' : ''}${tile.flag ? '.flag' : ''}`, {
         type: 'button', 'data-k': k,
         'aria-label': isFinish && board.mode === 'path' ? t('maze.finish') : board.mode === 'chain' ? text : tile.q ? questionSpeech(tile.q) : text,
         onclick: () => tapTile(r, c),
-      }, h('span.maze-text', {}, text));
+      }, html ? h('span.maze-dots', { html }) : h('span.maze-text', {}, text));
       if (isFinish) b.append(h('span.maze-flag', { html: FLAG }));
       if (tile.flag) b.append(h('span.maze-switch', { html: FLAG }));
       boardEl.append(b);
@@ -144,6 +188,7 @@ export function mazeScreen(app, { difficulty, step, round = 0 }) {
   function fitTexts() {
     for (const b of Object.values(tileEls)) {
       const span = b.querySelector('.maze-text');
+      if (!span) continue;   // dot tiles are pictures, nothing to shrink
       span.style.fontSize = '';
       let fs = parseFloat(getComputedStyle(span).fontSize);
       for (let i = 0; i < 16 && fs > 9 && span.scrollWidth > b.clientWidth - 8; i++) { fs *= 0.9; span.style.fontSize = `${fs}px`; }
@@ -169,15 +214,20 @@ export function mazeScreen(app, { difficulty, step, round = 0 }) {
     const here = board.tiles[key(...board.path[pos])];
     let speak = '';
     if (board.mode === 'path') {
-      banner.append(h('span.maze-ico', { html: MODE_ICON.path }), h('span.eq', { dir: 'ltr', html: `<span class="tok expr">${equationText(here.q)}</span><span class="tok op">=</span><span class="tok q-box">?</span>` }));
+      const sum = board.dots ? `<span class="banner-dots">${dotsSvg([here.q.a])}<span class="dot-plus">+</span>${dotsSvg([here.q.b])}</span>` : `<span class="tok expr">${equationText(here.q)}</span>`;
+      banner.append(h('span.maze-ico', { html: MODE_ICON.path }), h('span.eq', { dir: 'ltr', html: `${sum}<span class="tok op">=</span><span class="tok q-box">?</span>` }));
       speak = questionSpeech(here.q);
+    } else if (board.mode === 'match') {
+      const next = board.values[pos + 1];
+      banner.append(h('span.maze-ico', { html: MODE_ICON.match }), h('span.maze-target', {}, String(next)));
+      speak = t('mz.sayMatch', { n: next });
     } else if (board.mode === 'chain') {
       const op = board.ops[pos];
       banner.append(h('span.maze-ico', { html: MODE_ICON.chain }), h('span.eq', { dir: 'ltr', html: `<span class="tok num">${board.values[pos]}</span><span class="tok jump">${signed(op)}</span><span class="tok op">=</span><span class="tok q-box">?</span>` }));
       speak = t('maze.sayChain', { n: board.values[pos], op: `${op > 0 ? t('speak.plus') : t('speak.minus')} ${Math.abs(op)}` });
     } else {
       const tg = currentTarget();
-      banner.append(h('span.maze-ico', { html: MODE_ICON.target }), h('span.maze-target-label', {}, t('maze.target')), h('span.maze-target', {}, String(tg)));
+      banner.append(h('span.maze-ico', { html: MODE_ICON.target }), h('span.maze-target', {}, String(tg)));
       speak = t('maze.sayTarget', { n: tg });
     }
     if (say) speech.say(speak);
@@ -219,7 +269,7 @@ export function mazeScreen(app, { difficulty, step, round = 0 }) {
   function tapTile(r, c) {
     const here = board.path[pos];
     if (board.mode === 'target') { attempt([r, c], tileEls[key(r, c)]); return; }
-    if (board.mode === 'chain') {
+    if (board.mode === 'chain' || board.mode === 'match') {
       const adjacent = Math.abs(r - here[0]) + Math.abs(c - here[1]) === 1;
       if (!adjacent) { wobble(tileEls[key(r, c)]); sound.play('pop'); return; }
       attempt(board.tiles[key(r, c)].value, tileEls[key(r, c)]);
@@ -247,8 +297,8 @@ export function mazeScreen(app, { difficulty, step, round = 0 }) {
     finished = true;
     pad.hide();
     const stars = mistakes <= 1 ? 3 : mistakes <= 4 ? 2 : 1;
-    const { firstTimeDone } = app.store.recordGameRound(profile.id, 'maze', difficulty, step, round, stars, MAZES_PER_STEP);
-    const isNew = firstTimeDone && app.store.addSticker(profile.id, `maze:${difficulty}-${step}`);
+    const { firstTimeDone } = app.store.recordGameRound(profile.id, 'mazes', difficulty, kIdx, round, stars, MAZES_PER_LEVEL);
+    const isNew = firstTimeDone && app.store.addSticker(profile.id, `maze:${k.id}-${difficulty}`);
     sound.play('fanfare');
     banner.innerHTML = ''; banner.append(h('span', {}, t('maze.done')));
     confetti(el, { reduced: app.reducedMotion() || app.store.settings.calm });
@@ -259,11 +309,11 @@ export function mazeScreen(app, { difficulty, step, round = 0 }) {
       h('div.result-stars', {}, starsRow(stars)),
       isNew ? h('div.unlock-title', {}, t('maze.newTrophy')) : null,
       h('div.result-buttons', {},
-        iconButton(icons.replay, t('btn.replay'), () => app.go('maze', { difficulty, step, round }), 'big'),
+        iconButton(icons.replay, t('btn.replay'), () => app.go('maze', { kind, difficulty, round }), 'big'),
         iconButton(icons.book, t('album.title'), () => app.go('album'), 'big'),
-        round + 1 < MAZES_PER_STEP
-          ? iconButton(icons.next, t('btn.next'), () => app.go('maze', { difficulty, step, round: round + 1 }), 'big primary')
-          : iconButton(icons.map, t('btn.back'), () => app.go('mazePick', { difficulty, step }), 'big primary')))));
+        round + 1 < MAZES_PER_LEVEL
+          ? iconButton(icons.next, t('btn.next'), () => app.go('maze', { kind, difficulty, round: round + 1 }), 'big primary')
+          : iconButton(icons.map, t('btn.back'), () => app.go('mazeKind', { kind }), 'big primary')))));
   }
 
   build();

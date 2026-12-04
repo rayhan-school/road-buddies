@@ -1,25 +1,57 @@
-// Maze settings per difficulty and level step (2 mazes per step). Pure data.
-// mode: 'path'   = Answer Path: solve your box, take the road labelled with the answer
-//       'chain'  = Number Chain: jump by the sign (+3 / -2) to the tile you land on
-//       'target' = Target Tiles: only drive through tiles that equal the target
-// changeTarget: Target Tiles get a new target half way (flag tile).
-// jump: biggest jump in a Number Chain.
-export const mazeSteps = {
-  easy: [
-    { mode: 'path', rows: 3, cols: 3 },
-    { mode: 'chain', rows: 4, cols: 4, jump: 3 },
-    { mode: 'target', rows: 4, cols: 4 },
-  ],
-  medium: [
-    { mode: 'path', rows: 4, cols: 4 },
-    { mode: 'target', rows: 5, cols: 5 },
-    { mode: 'chain', rows: 5, cols: 5, jump: 6 },
-  ],
-  hard: [
-    { mode: 'path', rows: 4, cols: 5 },
-    { mode: 'target', rows: 5, cols: 6, changeTarget: true },
-    { mode: 'chain', rows: 5, cols: 6, jump: 9 },
-  ],
-};
-export const MAZES_PER_STEP = 2;
-export const getMazeStep = (difficulty, step) => (mazeSteps[difficulty] || mazeSteps.easy)[step] || mazeSteps.easy[0];
+// Maze & smart puzzles. Each card is one kind of puzzle; children pick a card, then Easy / Medium / Hard,
+// then one of 3 puzzles (each a little bigger). Pure data: add a puzzle by adding a card.
+//   mode:   'path' (Follow the Road) | 'chain' (Hop Along) | 'target' (Find the Number) | 'match' (Dot Match)
+//   levels: board size and options per level. dots: true = dots instead of numbers (for the youngest).
+//   art:    a small picture so parents can see what the puzzle is.
+//   aboutKey / skillKey: one line for parents.
+const tile = (x, y, fill, text = '') => `<rect x="${x}" y="${y}" width="34" height="34" rx="7" fill="${fill}" stroke="#2B2140" stroke-width="3"/>${text ? `<text x="${x + 17}" y="${y + 24}" text-anchor="middle" font-size="17" font-weight="800" font-family="Trebuchet MS,sans-serif" fill="#2B2140">${text}</text>` : ''}`;
+const dot = (x, y, c = '#F25C54') => `<circle cx="${x}" cy="${y}" r="4.5" fill="${c}"/>`;
+
+export const mazeKinds = [
+  {
+    id: 'road', mode: 'path', nameKey: 'mz.road', aboutKey: 'mz.road.about', skillKey: 'mz.road.skill',
+    art: `<svg viewBox="0 0 200 130" aria-hidden="true"><rect width="200" height="130" rx="18" fill="#E7F8EE"/>
+      <path d="M45 45 H155 V100" stroke="#8A93A3" stroke-width="10" fill="none"/>
+      ${tile(26, 26, '#FFE066', '2+1')}${tile(138, 26, '#fff', '')}${tile(138, 82, '#fff', '')}
+      <circle cx="96" cy="45" r="14" fill="#fff" stroke="#2B2140" stroke-width="3"/><text x="96" y="51" text-anchor="middle" font-size="16" font-weight="900" font-family="Trebuchet MS,sans-serif">3</text>
+      <path d="M150 98 V120" stroke="#2B2140" stroke-width="3"/><path d="M150 98 L166 103 L150 108Z" fill="#E63946"/></svg>`,
+    levels: { easy: { rows: 3, cols: 3, dots: true }, medium: { rows: 3, cols: 4 }, hard: { rows: 4, cols: 4 } },
+  },
+  {
+    id: 'hop', mode: 'chain', nameKey: 'mz.hop', aboutKey: 'mz.hop.about', skillKey: 'mz.hop.skill',
+    art: `<svg viewBox="0 0 200 130" aria-hidden="true"><rect width="200" height="130" rx="18" fill="#E3F4FF"/>
+      ${tile(20, 70, '#FFE066', '2')}${tile(83, 70, '#fff', '4')}${tile(146, 70, '#fff', '5')}
+      <path d="M40 62 Q70 22 100 62" stroke="#2F9E6B" stroke-width="4" fill="none"/><path d="M93 56 L100 64 L91 66" stroke="#2F9E6B" stroke-width="4" fill="none"/>
+      <rect x="52" y="14" width="40" height="26" rx="10" fill="#2F9E6B"/><text x="72" y="33" text-anchor="middle" font-size="17" font-weight="900" fill="#fff" font-family="Trebuchet MS,sans-serif">+2</text></svg>`,
+    levels: { easy: { rows: 3, cols: 3, jump: 2, max: 10 }, medium: { rows: 3, cols: 4, jump: 4, max: 15 }, hard: { rows: 4, cols: 4, jump: 9, max: 20 } },
+  },
+  {
+    id: 'find', mode: 'target', nameKey: 'mz.find', aboutKey: 'mz.find.about', skillKey: 'mz.find.skill',
+    art: `<svg viewBox="0 0 200 130" aria-hidden="true"><rect width="200" height="130" rx="18" fill="#FFF3D6"/>
+      <rect x="14" y="14" width="46" height="34" rx="10" fill="#FFD43B" stroke="#2B2140" stroke-width="3"/><text x="37" y="38" text-anchor="middle" font-size="20" font-weight="900" font-family="Trebuchet MS,sans-serif">4</text>
+      ${tile(76, 14, '#FFE066')}${dot(86, 24)}${dot(100, 24)}${dot(86, 38)}${dot(100, 38)}
+      ${tile(120, 14, '#fff')}${dot(137, 31, '#3A86FF')}${dot(130, 24, '#3A86FF')}
+      ${tile(76, 58, '#FFE066')}${dot(86, 68)}${dot(100, 68)}${dot(86, 82)}${dot(100, 82)}
+      ${tile(120, 58, '#fff')}${dot(130, 68, '#3A86FF')}${dot(144, 82, '#3A86FF')}${dot(137, 75, '#3A86FF')}
+      ${tile(76, 102 - 6, '#FFE066')}</svg>`,
+    levels: { easy: { rows: 3, cols: 3, dots: true }, medium: { rows: 4, cols: 4 }, hard: { rows: 4, cols: 5, changeTarget: true } },
+  },
+  {
+    id: 'match', mode: 'match', nameKey: 'mz.match', aboutKey: 'mz.match.about', skillKey: 'mz.match.skill',
+    art: `<svg viewBox="0 0 200 130" aria-hidden="true"><rect width="200" height="130" rx="18" fill="#F0E8FF"/>
+      <rect x="14" y="48" width="40" height="34" rx="10" fill="#8E5CD9"/><text x="34" y="72" text-anchor="middle" font-size="20" font-weight="900" fill="#fff" font-family="Trebuchet MS,sans-serif">3</text>
+      <path d="M58 65 H74" stroke="#2B2140" stroke-width="3"/><path d="M70 59 L78 65 L70 71" stroke="#2B2140" stroke-width="3" fill="none"/>
+      ${tile(84, 48, '#FFE066')}${dot(92, 56)}${dot(101, 65)}${dot(110, 74)}
+      ${tile(128, 48, '#fff')}${dot(138, 58, '#3A86FF')}${dot(152, 72, '#3A86FF')}
+      ${tile(128, 92 - 2, '#fff')}${dot(145, 107, '#3A86FF')}</svg>`,
+    levels: { easy: { rows: 3, cols: 3, max: 5 }, medium: { rows: 3, cols: 4, max: 10 }, hard: { rows: 4, cols: 4, max: 10 } },
+  },
+];
+
+export const MAZES_PER_LEVEL = 3;
+export const getMazeKind = (id) => mazeKinds.find((k) => k.id === id) || mazeKinds[0];
+/** Board settings for one puzzle: the 3rd puzzle of a level is one column bigger. */
+export function mazeConfig(kind, level, round = 0) {
+  const base = kind.levels[level] || kind.levels.easy;
+  return { mode: kind.mode, ...base, cols: base.cols + (round >= 2 ? 1 : 0) };
+}
