@@ -969,3 +969,10 @@ html.reduce-motion .bubble.show { animation: none !important; opacity: 1; }
   .pz-pics { gap: 6px; } .sp-rows { gap: 2px; } .code-key-cell { font-size: 20px; } .code-key-cell .sp-pic { width: 34px; height: 34px; }
   .frame-target { width: 64px; height: 64px; font-size: 38px; border-radius: 18px; } .pz-fill { gap: 8px; } .frame-frames { --cell-size: 44px; }
 }
+
+/* ===== Maze Run ===== */
+.run-board { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; padding: 8px 12px 16px; }
+.run-board svg { width: min(94vw, calc((100vh - 190px) * var(--ar))); height: auto; max-height: calc(100vh - 190px); touch-action: none; cursor: pointer; display: block; }
+.run-car-at { transition: transform calc(140ms * var(--dur)) ease-out; }
+.run-door-in.wobble { animation: shake calc(400ms * var(--dur)); transform-box: fill-box; }
+@media (max-height: 520px) { .run-board svg { width: min(80vw, calc((100vh - 120px) * var(--ar))); max-height: calc(100vh - 120px); } .run-board { padding: 4px; } }

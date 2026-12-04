@@ -5,6 +5,7 @@ import { getDifficulty, typesAnswer } from '../../data/difficulty.js';
 import { mazeKinds, getMazeKind, mazeConfig, MAZES_PER_LEVEL } from '../../data/mazes.js';
 import { dotsSvg } from '../../ui/dotsSvg.js';
 import { linkScreen } from './linkScreen.js';
+import { runScreen } from './runScreen.js';
 import { gameLevel } from '../../save/store.js';
 import { difficulties } from '../../data/difficulty.js';
 import { makeMaze, checkMove, key, edgeKey } from './mazeGen.js';
@@ -27,6 +28,7 @@ const MODE_ICON = {
   link: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="currentColor"/><circle cx="38" cy="38" r="6" fill="currentColor"/><path d="M10 10 V38 H38" stroke="currentColor" stroke-width="4" fill="none"/></svg>`,
   match: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="14" width="16" height="20" rx="4" fill="currentColor"/><path d="M22 24 H30" stroke="currentColor" stroke-width="4"/><circle cx="36" cy="18" r="4" fill="currentColor"/><circle cx="42" cy="30" r="4" fill="currentColor"/><circle cx="32" cy="30" r="4" fill="currentColor"/></svg>`,
 };
+MODE_ICON.run = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4 H44 V18 M4 4 V44 H44 V30 M18 4 V30 M30 18 V44" stroke="currentColor" stroke-width="4" fill="none"/></svg>`;
 const FLAG = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 44 V6" stroke="#2B2140" stroke-width="4"/>${[0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => `<rect x="${13 + c * 7}" y="${7 + r * 7}" width="7" height="7" fill="${(r + c) % 2 ? '#2B2140' : '#fff'}"/>`).join('')).join('')}</svg>`;
 const signed = (d) => (d > 0 ? `+${d}` : `−${-d}`);
 
@@ -93,6 +95,7 @@ export function mazeScreen(app, { kind = 'road', difficulty = 'easy', round = 0 
   const profile = app.store.active();
   if (!profile) { queueMicrotask(() => app.go('home')); return { el: h('div.screen') }; }
   if (getMazeKind(kind).mode === 'link') return linkScreen(app, { kind, difficulty, round });
+  if (getMazeKind(kind).mode === 'run') return runScreen(app, { kind, difficulty, round });
   const diff = getDifficulty(difficulty);
   const k = getMazeKind(kind);
   const kIdx = mazeKinds.indexOf(k);

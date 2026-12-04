@@ -18,7 +18,7 @@ test('maze cards: name, parent text, picture and 3 levels each', () => {
   }
 });
 
-for (const kind of mazeKinds.filter((x) => x.mode !== 'link')) for (const d of difficulties) {
+for (const kind of mazeKinds.filter((x) => !['link', 'run'].includes(x.mode))) for (const d of difficulties) {
   test(`${kind.id} ${d.id}: solvable with exactly one way`, () => {
     for (let round = 0; round < MAZES_PER_LEVEL; round++) for (let seed = 0; seed < 25; seed++) {
       const cfg = mazeConfig(kind, d.id, round);
@@ -71,4 +71,27 @@ test('Link the Shapes: always solvable, lines never share a cell', () => {
   }
   const pz = makeLink({ size: 4, pairs: 2 }, createRng(1));
   assert.equal(validLine(pz, 0, [pz.ends[0].a]), false, 'a single cell is not a line');
+});
+
+test('maze run: every cell can be reached, exits differ, the answer is on exactly one exit', async () => {
+  const { makeRunMaze, makeRunQuestion, route } = await import('../src/games/maze/runGen.js');
+  const { mazeKinds, mazeConfig } = await import('../src/data/mazes.js');
+  const kind = mazeKinds.find((k) => k.mode === 'run');
+  const rng = createRng(21);
+  for (const lv of ['easy', 'medium', 'hard']) for (let round = 0; round < 3; round++) for (let i = 0; i < 40; i++) {
+    const cfg = mazeConfig(kind, lv, round);
+    const m = makeRunMaze(cfg, rng);
+    assert.equal(m.open.size, m.rows * m.cols - 1, 'one way between any two cells');
+    for (let r = 0; r < m.rows; r++) for (let c = 0; c < m.cols; c++) assert.ok(route(m, m.start, [r, c]), `reach ${r},${c}`);
+    assert.equal(new Set(m.exitRows).size, cfg.exits);
+    const q = makeRunQuestion(lv, cfg.exits, rng);
+    assert.equal(q.values.length, cfg.exits);
+    assert.equal(new Set(q.values).size, q.values.length);
+    assert.equal(q.values.filter((v) => v === q.answer).length, 1);
+    assert.ok(q.values.every((v) => v >= (lv === 'easy' ? 1 : 0) && v <= 20));
+    if (q.op === '+') assert.equal(q.a + q.b, q.answer);
+    if (q.op === '−') assert.equal(q.a - q.b, q.answer);
+    if (lv === 'medium') assert.ok(q.answer <= 10);
+    if (lv === 'easy') assert.ok(q.dots >= 1 && q.dots <= 5);
+  }
 });

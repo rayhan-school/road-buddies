@@ -1,6 +1,7 @@
 // Maze & smart puzzles. Each card is one kind of puzzle; children pick a card, then Easy / Medium / Hard,
 // then one of 3 puzzles (each a little bigger). Pure data: add a puzzle by adding a card.
 //   mode:   'path' (Follow the Road) | 'chain' (Hop Along) | 'target' (Find the Number) | 'match' (Dot Match)
+//           | 'link' (Link the Shapes) | 'run' (Maze Run: a wall maze with numbered exits)
 //   levels: board size and options per level. dots: true = dots instead of numbers (for the youngest).
 //   art:    a small picture so parents can see what the puzzle is.
 //   aboutKey / skillKey: one line for parents.
@@ -54,6 +55,18 @@ export const mazeKinds = [
       <circle cx="57" cy="22" r="10" fill="#F03E3E" stroke="#2B2140" stroke-width="2.5"/><circle cx="57" cy="109" r="10" fill="#F03E3E" stroke="#2B2140" stroke-width="2.5"/>
       <rect x="78" y="13" width="18" height="18" rx="3" fill="#1C7ED6" stroke="#2B2140" stroke-width="2.5"/><rect x="138" y="71" width="18" height="18" rx="3" fill="#1C7ED6" stroke="#2B2140" stroke-width="2.5"/></svg>`,
     levels: { easy: { size: 4, pairs: 2 }, medium: { size: 5, pairs: 3 }, hard: { size: 5, pairs: 4 } },
+  },
+  {
+    id: 'run', mode: 'run', nameKey: 'mz.run', aboutKey: 'mz.run.about', skillKey: 'mz.run.skill',
+    art: `<svg viewBox="0 0 200 130" aria-hidden="true"><rect width="200" height="130" rx="18" fill="#FFF0E0"/>
+      <rect x="14" y="14" width="120" height="102" fill="#FFFDF5"/>
+      <path d="M14 14 H134 M14 14 V116 H134 M134 14 V34 M134 58 V116 M54 14 V54 M54 54 H94 M94 34 V94 M14 74 H54 M54 94 V116 M114 74 H134" stroke="#2B2140" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <polyline points="30,94 34,64 74,64 74,104 114,104 114,46 140,46" fill="none" stroke="#74C0FC" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="142" y="30" width="44" height="34" rx="9" fill="#FFE066" stroke="#2B2140" stroke-width="3"/><text x="164" y="55" text-anchor="middle" font-size="20" font-weight="900" font-family="Trebuchet MS,sans-serif">7</text>
+      <rect x="142" y="78" width="44" height="34" rx="9" fill="#FFE066" stroke="#2B2140" stroke-width="3"/><text x="164" y="103" text-anchor="middle" font-size="20" font-weight="900" font-family="Trebuchet MS,sans-serif">5</text>
+      <text x="74" y="10" text-anchor="middle" font-size="0">3+4</text>
+      <rect x="20" y="84" width="22" height="14" rx="5" fill="#F25C54" stroke="#2B2140" stroke-width="2.5"/></svg>`,
+    levels: { easy: { rows: 3, cols: 3, exits: 2 }, medium: { rows: 4, cols: 4, exits: 3 }, hard: { rows: 5, cols: 5, exits: 3 } },
   },
 ];
 
