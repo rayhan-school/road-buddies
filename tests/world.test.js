@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld } from '../src/engine/world.js';
+import { createWorld, splitDots } from '../src/engine/world.js';
 import { createRng } from '../src/math/rng.js';
 import { pack1 } from '../src/data/packs/pack1.js';
 
@@ -68,13 +68,24 @@ test('placement runs 6 gates with no explanation or retries', async () => {
   assert.ok(done.log.every((x) => !x.correct && x.tag));
 });
 
-test('"pop the number" signs appear along the road and many show the target', () => {
+test('dot groups: two small groups of at most 5 that add up (e.g. 5 = 2 + 3)', () => {
+  const rng = createRng(1);
+  for (let n = 1; n <= 10; n++) for (let i = 0; i < 50; i++) {
+    const [a, b] = splitDots(n, rng);
+    assert.equal(a + b, n);
+    assert.ok(a <= 5 && b <= 5 && a >= 0 && b >= 0);
+    if (n >= 2) assert.ok(a >= 1 && b >= 1, `${n} = ${a} + ${b} uses two groups`);
+  }
+});
+
+test('"pop the dots" signs appear along the road and many show the target', () => {
   const w = createWorld({ pack: pack1, world: pack1.worlds[0], rng: createRng(9) });
   assert.ok(!w.state.scenery.some((s) => s.kind === 'sign'), 'no signs until a target is set');
   w.setPopTarget(4);
   for (let i = 0; i < 30 * 60; i++) w.update(1 / 30);
   const signs = w.state.scenery.filter((s) => s.kind === 'sign');
   assert.ok(signs.length >= 2, `${signs.length} signs`);
-  for (const s of signs) assert.ok(s.value >= 0 && s.value <= 10);
+  for (const s of signs) { assert.ok(s.value >= 1 && s.value <= 10); assert.equal(s.groups[0] + s.groups[1], s.value); assert.ok(Math.abs(s.value - 4) <= 2, 'near the target'); }
+  assert.ok(signs.some((s) => s.value === 4), 'some show the target');
   assert.ok(w.state.scenery.some((s) => s.kind === 'friend'), 'animal friends along the road');
 });

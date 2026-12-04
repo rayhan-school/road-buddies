@@ -140,22 +140,35 @@ export function createRenderer(canvas, theme) {
   }
 
   let signHits = [];
+  // dice patterns in a unit square for 1-5 dots
+  const DICE = {
+    1: [[0.5, 0.5]], 2: [[0.25, 0.25], [0.75, 0.75]], 3: [[0.2, 0.2], [0.5, 0.5], [0.8, 0.8]],
+    4: [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]], 5: [[0.22, 0.22], [0.78, 0.22], [0.5, 0.5], [0.22, 0.78], [0.78, 0.78]],
+  };
   function drawSign(sc, p, t) {
     if (sc.popped && t - sc.popped > 0.5) return;
-    const u = p.u, post = u * 0.9, r = u * 0.3;
+    const u = p.u, post = u * 0.8;
+    const groups = (sc.groups || [sc.value, 0]).filter((g) => g > 0);
+    const box = u * 0.34, gap = u * 0.08, pad = u * 0.06;
+    const bw = groups.length * box + (groups.length - 1) * gap + pad * 2, bh = box + pad * 2;
     const wob = sc.wobble && t - sc.wobble < 0.4 ? Math.sin((t - sc.wobble) * 40) * 0.15 : 0;
     const grow = sc.popped ? 1 + (t - sc.popped) * 2 : 1;
     ctx.save();
     ctx.globalAlpha = sc.popped ? Math.max(0, 1 - (t - sc.popped) * 2) : 1;
     ctx.translate(p.x, p.y); ctx.rotate(wob);
     ctx.fillStyle = '#8A93A3'; ctx.fillRect(-u * 0.03, -post, u * 0.06, post);
-    ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#2B2140'; ctx.lineWidth = Math.max(2, u * 0.04);
-    ctx.beginPath(); ctx.arc(0, -post - r * 0.6, r * grow, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#2B2140'; ctx.font = `900 ${Math.round(r * 1.15 * grow)}px "Trebuchet MS", system-ui, sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(sc.value), 0, -post - r * 0.55);
+    ctx.translate(0, -post - bh / 2); ctx.scale(grow, grow);
+    ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#2B2140'; ctx.lineWidth = Math.max(2, u * 0.035);
+    ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, bh * 0.25); ctx.fill(); ctx.stroke();
+    // each group sits in its own little box, so "2 and 3" can be seen at a glance
+    groups.forEach((g, i) => {
+      const gx = -bw / 2 + pad + i * (box + gap), gy = -box / 2;
+      if (i > 0) { ctx.strokeStyle = '#C9C3D9'; ctx.lineWidth = Math.max(1, u * 0.015); ctx.beginPath(); ctx.moveTo(gx - gap / 2, gy + box * 0.1); ctx.lineTo(gx - gap / 2, gy + box * 0.9); ctx.stroke(); }
+      ctx.fillStyle = i ? '#3A86FF' : '#F25C54';
+      for (const [dx, dy] of DICE[g] || []) { ctx.beginPath(); ctx.arc(gx + dx * box, gy + dy * box, box * 0.13, 0, Math.PI * 2); ctx.fill(); }
+    });
     ctx.restore();
-    if (!sc.popped && sc.d > 1.5) signHits.push({ sc, x0: p.x - r * 1.5, x1: p.x + r * 1.5, y0: p.y - post - r * 2.2, y1: p.y - post + r });
+    if (!sc.popped && sc.d > 1.5) signHits.push({ sc, x0: p.x - bw * 0.7, x1: p.x + bw * 0.7, y0: p.y - post - bh * 1.3, y1: p.y - post + bh * 0.3 });
   }
 
   function drawFriend(img, x, y, u, bob) {

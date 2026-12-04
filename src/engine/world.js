@@ -19,6 +19,14 @@ export const TUNING = {
   sceneryFar: 60,
 };
 
+/** Split n dots (1-10) into two groups of at most 5, both groups used when possible (e.g. 5 -> 2 + 3). */
+export function splitDots(n, rng) {
+  if (n <= 1) return [n, 0];
+  const lo = Math.max(1, n - 5), hi = Math.min(5, n - 1);
+  const a = rng.int(lo, hi);
+  return [a, n - a];
+}
+
 export function createWorld({ pack, world, rng, calm = false, hooks = {}, levelFor = () => 0 }) {
   const cruise = TUNING.cruise * (calm ? 0.6 : 1);
   const h = { onQuestion() {}, onHold() {}, onCommit() {}, onAnswer() {}, onExplain: async () => {}, onPrompt() {}, onSteer() {}, onDone() {}, onFinish() {}, onStreak() {}, ...hooks };
@@ -38,6 +46,16 @@ export function createWorld({ pack, world, rng, calm = false, hooks = {}, levelF
     popTarget: null,        // "Pop the number": the number to tap on the road signs (null = no signs)
   };
   let signId = 0;
+  // A dot sign: about half show the target, the rest a nearby amount (so children look carefully).
+  // The dots come in two small groups (dice patterns of up to 5), e.g. 5 = 2 + 3, to help subitising.
+  function dotSign(target) {
+    let value = target;
+    if (rng.next() >= 0.45) {
+      const near = [-2, -1, 1, 2].map((d) => target + d).filter((v) => v >= 1 && v <= 10);
+      value = rng.pick(near);
+    }
+    return { value, groups: splitDots(value, rng) };
+  }
 
   // roadside decorations, spaced along both sides
   for (const side of [-1, 1]) {
@@ -45,11 +63,8 @@ export function createWorld({ pack, world, rng, calm = false, hooks = {}, levelF
   }
   function newScenery(side, d) {
     const r = rng.next();
-    // number signs ("pop the number") and animal friends stand close to the road
-    if (s.popTarget !== null && r < 0.22) {
-      const value = rng.next() < 0.45 ? s.popTarget : rng.int(0, 10);
-      return { side, d, kind: 'sign', x: side * (1.95 + rng.next() * 0.3), value, popped: 0, wobble: 0, id: ++signId };
-    }
+    // dot signs ("pop the dots") and animal friends stand close to the road
+    if (s.popTarget !== null && r < 0.22) return { side, d, kind: 'sign', x: side * (1.95 + rng.next() * 0.3), ...dotSign(s.popTarget), popped: 0, wobble: 0, id: ++signId };
     if (r < 0.38) return { side, d, kind: 'friend', x: side * (2.25 + rng.next() * 0.6), who: rng.int(0, 9) };
     const kind = r < 0.48 ? 'house' : r < 0.72 ? 'tree' : r < 0.86 ? 'bush' : 'flowers';
     const lx = kind === 'house' ? 5 + rng.next() * 1.5 : kind === 'flowers' ? 1.95 + rng.next() * 0.3 : 3 + rng.next() * 2.4;
@@ -126,8 +141,8 @@ export function createWorld({ pack, world, rng, calm = false, hooks = {}, levelF
       // signs already on the road switch to the new game; some scenery becomes signs right away
       for (const sc of s.scenery) {
         if (sc.d < 6) continue;
-        if (sc.kind === 'sign') Object.assign(sc, { value: rng.next() < 0.45 ? n : rng.int(0, 10), popped: 0 });
-        else if (sc.kind !== 'house' && rng.next() < 0.2) Object.assign(sc, { kind: 'sign', x: sc.side * (1.95 + rng.next() * 0.3), value: rng.next() < 0.5 ? n : rng.int(0, 10), popped: 0, wobble: 0, id: ++signId });
+        if (sc.kind === 'sign') Object.assign(sc, { ...dotSign(n), popped: 0 });
+        else if (sc.kind !== 'house' && rng.next() < 0.2) Object.assign(sc, { kind: 'sign', x: sc.side * (1.95 + rng.next() * 0.3), ...dotSign(n), popped: 0, wobble: 0, id: ++signId });
       }
     },
     steer(dir) {

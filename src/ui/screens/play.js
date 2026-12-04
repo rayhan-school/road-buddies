@@ -83,6 +83,7 @@ export function play(app, { worldIndex = 0, placement = false }) {
     w.setPopTarget(n);
     popChip.hidden = false;
     popChip.innerHTML = `<span class="pop-sign">${n}</span><span>${t('pop.label', { n })}</span><b>${popCount}</b>`;
+    if (w.state.gatesDone === 0) speech.say(t('pop.say', { n }), {}, { queue: true });
   }
   function tryPop(sc) {
     const c = renderer.car;
@@ -93,6 +94,8 @@ export function play(app, { worldIndex = 0, placement = false }) {
       fx.sparkles(c.x + (sc.x < 0 ? -c.w : c.w), c.y - c.w * 1.2, c.w * 0.25, calm ? 5 : 14);
       popChip.querySelector('b').textContent = String(popCount);
       popChip.classList.remove('bump'); void popChip.offsetWidth; popChip.classList.add('bump');
+      const [a, b] = sc.groups || [sc.value, 0];
+      speech.say(b ? t('pop.make', { a, b, n: sc.value }) : t('pop.one', { n: sc.value }), buddy.voiceStyle, { queue: true });
       if (popCount % 5 === 0) { rewardCount.textContent = String(++shownRewards); sound.play('streak'); speech.say(t('pop.five'), buddy.voiceStyle, { queue: true }); }
     } else {
       sc.wobble = w.state.t;

@@ -93,7 +93,7 @@ Each has 3 steps. A step unlocks with 1 star on the step before; an adult can se
 
 ## Road Buddies extras
 
-- **Pop the number**: number signs stand along the road; tap the ones with the target number shown at the
+- **Pop the dots**: signs with dots in two small groups (e.g. ●● and ●●● for 5) stand along the road; tap the ones with the target number shown at the
   top ("Pop the 4s!"). Every 5 pops gives a bonus star. A bonus only: never needed to finish.
 - **Decorate your car**: every 3 right answers the child picks 1 of 3 decorations (`src/data/rewards.js`,
   22 of them in 5 kinds: paint, sticker, top, head, face). They show in Race too.
