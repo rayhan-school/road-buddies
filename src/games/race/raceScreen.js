@@ -149,7 +149,9 @@ export function raceScreen(app, params) {
         await wait(900);
         if (destroyed) return true;
         pad.hide(); el.classList.remove('typing');
-        return pitStop(overlay, { total, rng, onStep: () => sound.play('pop') });
+        const done = await pitStop(overlay, { total, rng, onStep: () => sound.play('pop') });
+        restoreQuestion();
+        return done;
       },
       onFinish({ place, photoFinish }) {
         sign.setVisible(false); btnGo.hidden = true;
@@ -161,6 +163,14 @@ export function raceScreen(app, params) {
     },
   });
 
+  // if a question is still open (e.g. after the pit stop), show its sign and the right controls again
+  function restoreQuestion() {
+    const g = race.current();
+    if (!g?.q || g.result) return;
+    sign.setVisible(true);
+    if (g.typed) { if (!pad.open) pad.show(); el.classList.add('typing'); btnGo.hidden = true; }
+    else btnGo.hidden = false;
+  }
   function steer(d) { sound.unlock(); if (race.steer(d)) sound.play('lane'); }
   function fireNitro() { sound.unlock(); if (!race.useNitro()) { sound.play('pop'); btnNitro.classList.remove('wiggle'); void btnNitro.offsetWidth; btnNitro.classList.add('wiggle'); } }
   function speakQuestion() { const g = race.current(); if (g?.q) speech.say(questionSpeech(g.q)); }
@@ -330,6 +340,7 @@ export function raceScreen(app, params) {
       },
     }));
     const fanPair = [fans[questionIdx % fans.length], fans[(questionIdx + 2) % fans.length]].map((c) => fanImgs[c.id]).filter(Boolean);
+    if (race.state.waiting && !pad.open && !overlay.querySelector('.pit')) restoreQuestion();   // never stuck at a gate
     renderer.draw(view(), { faceImg, accent: color.hex, accentDark: color.dark, friendImgs: fanPair, reduced, effects: fx, sprites, carExtra: drawExtras });
     updateHud();
   });

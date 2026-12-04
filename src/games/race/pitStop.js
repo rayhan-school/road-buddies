@@ -31,6 +31,7 @@ export function pitStop(parent, { total, rng, onStep = () => {} }) {
     const el = h('div.pit', { role: 'dialog', 'aria-label': t('race.pitTitle') },
       h('div.pit-card', {},
         h('div.pit-title', {}, t('race.pitTitle')),
+        h('div.pit-help', {}, t('race.pitHelp', { total })),
         h('div.bond', {}, h('div.bond-top', {}, String(total)), h('div.bond-lines', { html: '<svg viewBox="0 0 200 40"><path d="M100 0 L40 40 M100 0 L160 40" stroke="#2B2140" stroke-width="4"/></svg>' }), h('div.bond-row', {}, ...slotEls)),
         row));
     function render() {
@@ -60,8 +61,15 @@ export function pitStop(parent, { total, rng, onStep = () => {} }) {
       } else {
         misses++;
         sound.play('oops');
+        speech.say(t('race.pitTry', { total }));
         el.querySelector('.pit-card').classList.add('shake');
-        setTimeout(() => { slots[0] = slots[1] = null; el.querySelector('.pit-card').classList.remove('shake'); render(); }, 700);
+        setTimeout(() => {
+          slots[0] = slots[1] = null;
+          // after 4 tries, put one right tire on for the child so they only need to find its partner
+          if (misses >= 4) slots[0] = tires.indexOf(a);
+          el.querySelector('.pit-card').classList.remove('shake');
+          render();
+        }, 700);
       }
     }
     render();

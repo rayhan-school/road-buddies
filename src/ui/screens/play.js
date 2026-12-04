@@ -16,6 +16,8 @@ import { svgToImage } from '../draw.js';
 import { sound } from '../../audio/sound.js';
 import { helpFor } from '../../math/mastery.js';
 import { placementPack, placementWorld, scorePlacement } from '../../data/placement.js';
+import { getExtra, decorationChoices } from '../../data/rewards.js';
+import { carPreview } from '../../games/race/cupScreen.js';
 import { speech } from '../../audio/speech.js';
 import { music } from '../../audio/music.js';
 
@@ -67,6 +69,35 @@ export function play(app, { worldIndex = 0, placement = false }) {
   let holder = others[0];
   let shownRewards = 0;
   let destroyed = false;
+  let correctCount = 0;
+  let decorating = false;
+
+  // every 3 right answers: pick 1 of 3 decorations for your car (the road waits)
+  function showDecorate() {
+    if (destroyed || placement) return;
+    decorating = true;
+    const choices = decorationChoices(profile.extras?.owned || [], rng);
+    const close = () => { box.remove(); decorating = false; };
+    const box = h('div.decorate', { role: 'dialog', 'aria-label': t('deco.title') },
+      h('div.decorate-card', {},
+        h('h2', {}, t('deco.title')),
+        h('div.decorate-row', {}, ...choices.map((x) => h('button.decorate-pick', {
+          type: 'button', 'aria-label': x.name,
+          onclick: () => {
+            app.store.unlockExtra(profile.id, x.id);
+            if (profile.extras?.worn?.[x.slot] !== x.id) app.store.wearExtra(profile.id, x.slot, x.id);
+            sound.play('streak');
+            const c = renderer.car;
+            fx.sparkles(c.x, c.y - c.w * 0.5, c.w * 0.3, calm ? 6 : 24);
+            speech.say(t('deco.nice'), buddy.voiceStyle);
+            close();
+          },
+        }, carPreview(profile, 160, x), h('span', {}, x.name)))),
+        h('button.text-btn.decorate-skip', { type: 'button', onclick: () => { sound.play('tap'); close(); } }, t('deco.later'))));
+    el.append(box);
+    sound.play('fanfare');
+    speech.say(t('deco.say'), buddy.voiceStyle);
+  }
 
   const speakQuestion = (prefix = '') => {
     const q = w.state.question;
@@ -84,8 +115,9 @@ export function play(app, { worldIndex = 0, placement = false }) {
       `<span class="${i < w.state.gatesDone ? 'done' : i === w.state.gatesDone ? 'now' : ''}">${i < w.state.gatesDone ? icons.star : ''}</span>`).join('');
   }
 
+  const rng = createRng();
   const w = createWorld({
-    pack, world, calm, rng: createRng(),
+    pack, world, calm, rng,
     levelFor: (skill) => (placement ? 0 : app.store.skill(profile.id, skill)?.level || 0),
     hooks: {
       onQuestion(q, { retry, index }) {
@@ -139,6 +171,8 @@ export function play(app, { worldIndex = 0, placement = false }) {
               rewardBox.classList.remove('bump'); void rewardBox.offsetWidth; rewardBox.classList.add('bump');
               sound.play(theme.sounds.collect);
             });
+          correctCount++;
+          if (!placement && correctCount % 3 === 0) setTimeout(showDecorate, 1100);
           const line = t(buddy.cheerLines[Math.floor(Math.random() * buddy.cheerLines.length)]);
           showBubble(line);
           setTimeout(() => speech.say(line, buddy.voiceStyle), 250);
@@ -188,8 +222,13 @@ export function play(app, { worldIndex = 0, placement = false }) {
     },
   });
 
-  const loop = createLoop((dt) => { w.update(dt); fx.update(dt); }, () => {
-    renderer.draw(w.state, { faceImg, accent: color.hex, accentDark: color.dark, friendImgs: friends, reduced, effects: fx });
+  const drawDecorations = (ctx, { x, y, w: cw }) => {
+    ctx.save(); ctx.translate(x, y);
+    for (const id of Object.values(profile.extras?.worn || {})) getExtra(id)?.draw(ctx, cw);
+    ctx.restore();
+  };
+  const loop = createLoop((dt) => { if (!decorating) w.update(dt); fx.update(dt); }, () => {
+    renderer.draw(w.state, { faceImg, accent: color.hex, accentDark: color.dark, friendImgs: friends, reduced, effects: fx, carExtra: drawDecorations });
     const c = renderer.car;
     bubble.style.transform = `translate(${c.x}px, ${c.y - c.w * 1.25}px)`;
   });

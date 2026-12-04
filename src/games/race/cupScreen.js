@@ -16,7 +16,7 @@ import { speech } from '../../audio/speech.js';
 import { sound } from '../../audio/sound.js';
 
 /** Draw the child's car with its worn extras onto a small canvas (garage + results). */
-export function carPreview(profile, size = 220) {
+export function carPreview(profile, size = 220, tryOn = null) {
   const c = h('canvas.car-preview', { width: String(size), height: String(Math.round(size * 0.9)), 'aria-hidden': 'true' });
   const col = getColor(profile.color);
   svgToImage(faceSvg(getCharacter(profile.animal), 240)).then((img) => {
@@ -24,7 +24,9 @@ export function carPreview(profile, size = 220) {
     const w = size * 0.72, x = size / 2, y = size * 0.86;
     carsTheme.vehicle(ctx, { x, y, w, accent: col.hex, accentDark: col.dark, faceImg: img });
     ctx.save(); ctx.translate(x, y);
-    for (const id of Object.values(profile.extras?.worn || {})) carExtras.find((e) => e.id === id)?.draw(ctx, w);
+    const worn = { ...(profile.extras?.worn || {}) };
+    if (tryOn) worn[tryOn.slot] = tryOn.id;
+    for (const id of Object.values(worn)) carExtras.find((e) => e.id === id)?.draw(ctx, w);
     ctx.restore();
   });
   return c;

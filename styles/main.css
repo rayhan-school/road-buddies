@@ -739,3 +739,23 @@ html.reduce-motion .bubble.show { animation: none !important; opacity: 1; }
   .hello { top: 22px; inset-inline-start: 180px; font-size: 20px; }
 }
 .voice-select { font: inherit; font-size: 16px; min-height: 48px; border-radius: 12px; border: 2px solid var(--line); padding: 4px 10px; max-width: 260px; }
+
+/* ===== Decorate your car ===== */
+.decorate { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; background: rgba(43, 33, 64, .3); }
+.decorate-card { background: #fff; border-radius: 30px; padding: 14px 24px 16px; box-shadow: 0 8px 0 rgba(0,0,0,.15); display: flex; flex-direction: column; align-items: center; gap: 10px; animation: sign-pop2 calc(400ms * var(--dur)) ease-out; }
+.decorate-card h2 { margin: 0; font-size: clamp(24px, 4vmin, 34px); }
+.decorate-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.decorate-pick { border: 4px solid var(--line); border-radius: 24px; background: #FFF8E6; padding: 6px 10px 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 800; font-size: 17px; min-width: 150px; }
+.decorate-pick:hover, .decorate-pick:focus-visible { border-color: var(--ink); }
+.decorate-pick:active { transform: scale(.96); }
+.decorate-pick canvas { width: 140px; height: auto; display: block; }
+.decorate-skip { font-size: 15px; }
+@media (max-height: 520px) {
+  .decorate-card { padding: 6px 14px 8px; gap: 4px; }
+  .decorate-pick { min-width: 120px; padding: 2px 6px 6px; font-size: 14px; }
+  .decorate-pick canvas { width: 104px; }
+}
+.pit-help { font-size: 18px; font-weight: 700; color: var(--ink-soft); }
+@media (max-height: 520px) { .pit-help { font-size: 14px; } }
+.map .world-desc { max-width: 108px; font-size: 13px; }
+.map .world-path { flex-wrap: nowrap; gap: clamp(8px, 1.6vw, 24px); }

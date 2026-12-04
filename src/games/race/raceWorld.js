@@ -146,7 +146,8 @@ export function createRace({ step, difficulty = 'easy', range = 10, rivals, rng,
 
       // questions appear as gates come near
       const g = current();
-      if (s.phase === 'race' && g && !g.q && g.pos - p.pos < RACE.showAt * 1.15) {
+      const pitAhead = !s.pitDone && g && g.pos > s.pitPos;   // the pit stop comes first: ask after it
+      if (s.phase === 'race' && g && !g.q && !pitAhead && g.pos - p.pos < RACE.showAt * 1.15) {
         g.q = makeQuestion(step, rng, s.history);
         s.history.push(g.q);
         g.values = makeGateValues(g.q, rng, { min: 0, max: range });

@@ -152,3 +152,39 @@ test('number pad: Medium and Hard type, Easy chooses; the road waits for a typed
   assert.equal(g2.result.correct, true);
   assert.equal(race.state.player.nitro.length, 1, 'typed right answer gives nitro');
 });
+
+import { carExtras, decorationChoices } from '../src/data/rewards.js';
+test('car decorations: plenty of them, unique ids, 3 different choices, new ones first', () => {
+  assert.ok(carExtras.length >= 20);
+  assert.equal(new Set(carExtras.map((x) => x.id)).size, carExtras.length);
+  for (const x of carExtras) assert.ok(['paint', 'sticker', 'top', 'head', 'face'].includes(x.slot), x.id);
+  const rng = createRng(5);
+  const c1 = decorationChoices([], rng);
+  assert.equal(c1.length, 3);
+  assert.equal(new Set(c1.map((x) => x.slot)).size, 3, 'three different kinds');
+  const almostAll = carExtras.slice(2).map((x) => x.id);
+  const c2 = decorationChoices(almostAll, rng);
+  assert.ok(c2.some((x) => !almostAll.includes(x.id)), 'offers a new one while there are any');
+  assert.equal(decorationChoices(carExtras.map((x) => x.id), rng).length, 3, 'still 3 when all are owned');
+});
+
+test('typing mode: no question is ever left open across the pit stop', async () => {
+  const medium = difficulties[1];
+  for (let seed = 1; seed <= 15; seed++) {
+    let questionAtPit = false;
+    const rng = createRng(seed);
+    let race;
+    race = createRace({ step: { ...medium.steps[2], pitTotal: 10 }, difficulty: 'medium', range: 15, rivals: racers.slice(0, 3), rng,
+      typed: (q) => typesAnswer(medium, q),
+      hooks: { onPit: async () => { const g = race.current(); if (g?.q && !g.result) questionAtPit = true; return true; } } });
+    race.begin();
+    for (let i = 0; i < 60 * 400 && race.state.phase !== 'done'; i++) {
+      const g = race.current();
+      if (race.state.waiting && g?.q) race.answer(g.q.answer);
+      race.update(1 / 60);
+      if (i % 300 === 0) await Promise.resolve();
+    }
+    assert.equal(questionAtPit, false, `seed ${seed}: a question was open at the pit stop`);
+    assert.equal(race.state.phase, 'done', `seed ${seed}: race finished`);
+  }
+});
