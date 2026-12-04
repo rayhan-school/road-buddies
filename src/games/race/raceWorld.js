@@ -109,6 +109,12 @@ export function createRace({ step, difficulty = 'easy', range = 10, rivals, rng,
       return true;
     },
     go: commit,
+    /** "Pop the dots" bonus: a small speed boost; every 5 pops also gives a nitro charge. */
+    popBonus(count) {
+      if (s.phase !== 'race') return;
+      startBoost(RACE.auto.extra, 0.8, 'auto');
+      if (count % 5 === 0 && s.player.nitro.length < RACE.maxNitro) s.player.nitro.push('normal');
+    },
     /** Number pad answer for the current gate. Returns true when it was accepted. */
     answer(value) {
       const g = current();

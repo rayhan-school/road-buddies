@@ -5,6 +5,8 @@ import { characters, getCharacter, faceSvg, bodySvg } from '../../data/character
 import { getColor } from '../../data/colors.js';
 import { getDifficulty, typesAnswer } from '../../data/difficulty.js';
 import { createNumberPad } from '../../ui/numberPad.js';
+import { pickDotTarget, dotSign, isMakeTen } from '../../engine/dots.js';
+import { dotSpeech } from '../../ui/screens/play.js';
 import { getCup, RACES_PER_CUP } from '../../data/cups.js';
 import { getRacer, pickLine } from '../../data/racers.js';
 import { raceThemes } from '../../data/themes/raceThemes.js';
@@ -57,6 +59,7 @@ export function raceScreen(app, params) {
   const lapTrack = h('div.lap-track');
   const lapLabel = h('div.lap-label');
   const lapBar = h('div.lap-bar', { 'aria-hidden': 'true' }, lapLabel, lapTrack);
+  const popChip = h('div.pop-chip.race-pop', { 'aria-live': 'polite', hidden: true });
   const hud = h('div.hud-left', {},
     iconButton(icons.home, t('btn.back'), () => app.go('raceCup', { difficulty, step }), 'chrome-btn'), placeEl, clockEl);
   const sign = createSignboard({ frames: 1, onSpeak: () => speakQuestion() });
@@ -78,7 +81,7 @@ export function raceScreen(app, params) {
     onChange: (text) => { const box = sign.el.querySelector('.q-box'); if (box && !box.classList.contains('solved')) box.textContent = text || '?'; },
     onSubmit: (v) => { race.answer(v); },
   });
-  const el = h('div.screen.play.race', {}, canvas, hud, lapBar, sign.el, chat, big, btnL, btnR, btnGo, btnNitro, overlay, pad.el, live);
+  const el = h('div.screen.play.race', {}, canvas, hud, popChip, lapBar, sign.el, chat, big, btnL, btnR, btnGo, btnNitro, overlay, pad.el, live);
 
   // ---------- engine ----------
   const renderer = createRenderer(canvas, theme);
@@ -95,7 +98,15 @@ export function raceScreen(app, params) {
   const totalW = types.reduce((a, k) => a + (k.weight || 1), 0);
   const pickType = () => { let r = rng.next() * totalW; for (const k of types) { r -= k.weight || 1; if (r <= 0) return k; } return types[0]; };
   const scenery = [];
+  // "Pop the dots" along the track: target number on the chip, dots in groups on the signs
+  let popTarget = pickDotTarget(difficulty, rng);
+  let popCount = 0;
+  const renderPopChip = () => {
+    popChip.hidden = false;
+    popChip.innerHTML = `<span class="pop-sign">${popTarget}</span><span>${isMakeTen(difficulty) ? t('pop.makeTen') : t('pop.label', { n: popTarget })}</span><b>${popCount}</b>`;
+  };
   const placeScenery = (sc) => {
+    if (rng.next() < 0.18) return Object.assign(sc, { kind: 'sign', x: sc.side * (1.95 + rng.next() * 0.3), ...dotSign(popTarget, rng, difficulty), popped: 0, wobble: 0 });
     if (rng.next() < 0.22) return Object.assign(sc, { kind: 'friend', x: sc.side * (2.3 + rng.next() * 0.6), who: rng.int(0, 9) });
     const k = pickType();
     return Object.assign(sc, { kind: k.type, x: sc.side * (k.far ? 5 + rng.next() * 1.5 : 2.9 + rng.next() * 2.4) });
@@ -108,6 +119,11 @@ export function raceScreen(app, params) {
     hooks: {
       onQuestion(q, values, idx, typed) {
         questionIdx = idx;
+        if (idx > 0 && idx % 3 === 0) {   // a new dot target every 3 gates; signs ahead switch over
+          popTarget = pickDotTarget(difficulty, rng, popTarget);
+          for (const sc of scenery) if (sc.kind === 'sign' && !sc.popped) Object.assign(sc, dotSign(popTarget, rng, difficulty));
+          renderPopChip();
+        }
         sign.setQuestion(q, { mode: 'hidden' });
         sign.setVisible(true);
         btnGo.hidden = typed;
@@ -172,6 +188,19 @@ export function raceScreen(app, params) {
     sign.setVisible(true);
     if (g.typed) { if (!pad.open) pad.show(); el.classList.add('typing'); btnGo.hidden = true; }
     else btnGo.hidden = false;
+  }
+  function popSign(sg) {
+    if (sg.value === popTarget) {
+      sg.popped = race.state.t;
+      popCount++;
+      sound.play('collect');
+      const c = renderer.car;
+      fx.sparkles(c.x + (sg.x < 0 ? -c.w : c.w), c.y - c.w * 1.2, c.w * 0.25, calm ? 5 : 14);
+      race.popBonus(popCount);
+      renderPopChip(); renderNitro();
+      popChip.classList.remove('bump'); void popChip.offsetWidth; popChip.classList.add('bump');
+      if (!race.asking) speech.say(dotSpeech(sg), buddy.voiceStyle, { queue: true });
+    } else { sg.wobble = race.state.t; sound.play('pop'); }
   }
   function steer(d) { sound.unlock(); if (race.steer(d)) sound.play('lane'); }
   function fireNitro() { sound.unlock(); if (!race.useNitro()) { sound.play('pop'); btnNitro.classList.remove('wiggle'); void btnNitro.offsetWidth; btnNitro.classList.add('wiggle'); } }
@@ -250,6 +279,8 @@ export function raceScreen(app, params) {
     go: () => race.go(),
     tap: (x, y) => {
       sound.unlock();
+      const sg = renderer.signAt(x, y);
+      if (sg) { popSign(sg); return; }
       const lane = renderer.hitTest(x, y);
       if (lane !== null && race.asking && !race.current()?.typed) race.chooseLane(lane);
       else steer(x < renderer.size.W / 2 ? -1 : 1);
@@ -298,7 +329,8 @@ export function raceScreen(app, params) {
       t: s.t, offset: p.pos, carX: p.x, lane: p.lane, speed: s.phase === 'race' || s.phase === 'finish' ? p.speed : 0,
       phase: race.asking && !g?.committed ? 'hold' : 'race',
       gate: gateView,
-      scenery: scenery.map((sc) => ({ d: sc.pos - p.pos, x: sc.x, kind: sc.kind, who: sc.who })),
+      // signs keep their own object so popping changes the real sign
+      scenery: scenery.map((sc) => (sc.kind === 'sign' ? Object.assign(sc, { d: sc.pos - p.pos }) : { d: sc.pos - p.pos, x: sc.x, kind: sc.kind, who: sc.who })),
       friendsMood: g?.result?.correct ? 'cheer' : 'wave',
       finishD: finishD < 60 ? finishD : null,
     };
@@ -354,6 +386,8 @@ export function raceScreen(app, params) {
     if (destroyed) return;
     renderer.resize();
     renderNitro();
+    renderPopChip();
+    speech.say(isMakeTen(difficulty) ? t('pop.makeTenSay') : t('pop.say', { n: popTarget }), {}, { queue: true });
     loop.start();
     if (players.length > 1) showBig(getCharacter(profile.animal).name, 'count');
     intro();

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, splitDots } from '../src/engine/world.js';
+import { createWorld } from '../src/engine/world.js';
+import { splitDots, dotSign, pickDotTarget, DOT_RANGE, isMakeTen } from '../src/engine/dots.js';
 import { createRng } from '../src/math/rng.js';
 import { pack1 } from '../src/data/packs/pack1.js';
 
@@ -88,4 +89,37 @@ test('"pop the dots" signs appear along the road and many show the target', () =
   for (const s of signs) { assert.ok(s.value >= 1 && s.value <= 10); assert.equal(s.groups[0] + s.groups[1], s.value); assert.ok(Math.abs(s.value - 4) <= 2, 'near the target'); }
   assert.ok(signs.some((s) => s.value === 4), 'some show the target');
   assert.ok(w.state.scenery.some((s) => s.kind === 'friend'), 'animal friends along the road');
+});
+
+test('bigger amounts come in groups of 5 (12 = 5 + 5 + 2), and every level stays in its range', () => {
+  const rng = createRng(2);
+  assert.deepEqual(splitDots(12, rng), [5, 5, 2]);
+  assert.deepEqual(splitDots(15, rng), [5, 5, 5]);
+  assert.deepEqual(splitDots(20, rng), [5, 5, 5, 5]);
+  for (const level of ['easy', 'medium', 'hard']) {
+    const { min, max } = DOT_RANGE[level];
+    for (let i = 0; i < 300; i++) {
+      const tgt = pickDotTarget(level, rng);
+      assert.ok(tgt >= min && tgt <= max);
+      const sg = dotSign(tgt, rng, level);
+      assert.equal(sg.groups.reduce((a, b) => a + b, 0), sg.value);
+      assert.ok(sg.groups.every((g) => g >= 0 && g <= (isMakeTen(level) ? 9 : 5)));
+      assert.ok(sg.groups.length <= 4);
+      assert.ok(Math.abs(sg.value - tgt) <= 3);
+    }
+  }
+});
+
+test('Medium: ways to make 10 (7 | 3); the other signs make 9 or 11', () => {
+  const rng = createRng(4);
+  let right = 0;
+  for (let i = 0; i < 400; i++) {
+    assert.equal(pickDotTarget('medium', rng), 10);
+    const sg = dotSign(10, rng, 'medium');
+    assert.equal(sg.groups.length, 2);
+    assert.ok(sg.groups.every((g) => g >= 1 && g <= 9));
+    assert.ok([9, 10, 11].includes(sg.value));
+    if (sg.value === 10) right++;
+  }
+  assert.ok(right > 120 && right < 280, `${right} of 400 make 10`);
 });

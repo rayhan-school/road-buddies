@@ -149,8 +149,9 @@ export function createRenderer(canvas, theme) {
     if (sc.popped && t - sc.popped > 0.5) return;
     const u = p.u, post = u * 0.8;
     const groups = (sc.groups || [sc.value, 0]).filter((g) => g > 0);
-    const box = u * 0.34, gap = u * 0.08, pad = u * 0.06;
-    const bw = groups.length * box + (groups.length - 1) * gap + pad * 2, bh = box + pad * 2;
+    const box = u * (groups.length > 2 ? 0.27 : 0.34), gap = u * 0.06, pad = u * 0.06;
+    const widths = groups.map((g) => (g > 5 ? box * 1.7 : box));   // 6-9 dots: two rows, 5 on top
+    const bw = widths.reduce((a, b) => a + b, 0) + (groups.length - 1) * gap + pad * 2, bh = box + pad * 2;
     const wob = sc.wobble && t - sc.wobble < 0.4 ? Math.sin((t - sc.wobble) * 40) * 0.15 : 0;
     const grow = sc.popped ? 1 + (t - sc.popped) * 2 : 1;
     ctx.save();
@@ -161,11 +162,17 @@ export function createRenderer(canvas, theme) {
     ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#2B2140'; ctx.lineWidth = Math.max(2, u * 0.035);
     ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, bh * 0.25); ctx.fill(); ctx.stroke();
     // each group sits in its own little box, so "2 and 3" can be seen at a glance
+    let gx = -bw / 2 + pad;
     groups.forEach((g, i) => {
-      const gx = -bw / 2 + pad + i * (box + gap), gy = -box / 2;
+      const gw = widths[i], gy = -box / 2;
       if (i > 0) { ctx.strokeStyle = '#C9C3D9'; ctx.lineWidth = Math.max(1, u * 0.015); ctx.beginPath(); ctx.moveTo(gx - gap / 2, gy + box * 0.1); ctx.lineTo(gx - gap / 2, gy + box * 0.9); ctx.stroke(); }
-      ctx.fillStyle = i ? '#3A86FF' : '#F25C54';
-      for (const [dx, dy] of DICE[g] || []) { ctx.beginPath(); ctx.arc(gx + dx * box, gy + dy * box, box * 0.13, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = ['#F25C54', '#3A86FF', '#2F9E6B', '#E07A1F'][i % 4];
+      const pts = g > 5
+        ? Array.from({ length: g }, (_, k) => [(k % 5 + 0.5) / 5, k < 5 ? 0.3 : 0.72])
+        : DICE[g] || [];
+      const rr = g > 5 ? box * 0.11 : box * 0.13;
+      for (const [dx, dy] of pts) { ctx.beginPath(); ctx.arc(gx + dx * gw, gy + dy * box, rr, 0, Math.PI * 2); ctx.fill(); }
+      gx += gw + gap;
     });
     ctx.restore();
     if (!sc.popped && sc.d > 1.5) signHits.push({ sc, x0: p.x - bw * 0.7, x1: p.x + bw * 0.7, y0: p.y - post - bh * 1.3, y1: p.y - post + bh * 0.3 });

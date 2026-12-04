@@ -766,3 +766,6 @@ html.reduce-motion .bubble.show { animation: none !important; opacity: 1; }
 .pop-chip b { background: #FFE066; border-radius: 12px; padding: 0 8px; }
 .pop-sign { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--ink); display: grid; place-items: center; font-size: 22px; font-weight: 900; background: #fff; }
 @media (max-height: 520px) { .pop-chip { font-size: 14px; padding: 4px 10px 4px 4px; } .pop-sign { width: 32px; height: 32px; font-size: 18px; } }
+.race-pop { position: absolute; top: 88px; inset-inline-start: 12px; z-index: 5; }
+.race-chat { top: 150px; }
+@media (max-height: 520px) { .race-pop { top: auto; bottom: 100px; inset-inline-start: 104px; } .race.typing .race-pop { inset-inline-start: 226px; bottom: 8px; } }

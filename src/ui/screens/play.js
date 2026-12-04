@@ -17,11 +17,18 @@ import { sound } from '../../audio/sound.js';
 import { helpFor } from '../../math/mastery.js';
 import { placementPack, placementWorld, scorePlacement } from '../../data/placement.js';
 import { getExtra, decorationChoices } from '../../data/rewards.js';
+import { pickDotTarget } from '../../engine/dots.js';
 import { carPreview } from '../../games/race/cupScreen.js';
 import { speech } from '../../audio/speech.js';
 import { music } from '../../audio/music.js';
 
 const POSES = ['idle', 'wave', 'cheer', 'hold'];
+
+/** "2 and 3 make 5!" / "5 and 5 and 2 make 12!" */
+export function dotSpeech(sc) {
+  const parts = (sc.groups || [sc.value]).filter((g) => g > 0);
+  return parts.length > 1 ? t('pop.make', { a: parts.slice(0, -1).join(` ${t('pop.and')} `), b: parts[parts.length - 1], n: sc.value }) : t('pop.one', { n: sc.value });
+}
 
 export function play(app, { worldIndex = 0, placement = false }) {
   const profile = app.store.active();
@@ -77,9 +84,7 @@ export function play(app, { worldIndex = 0, placement = false }) {
   // "Pop the number": tap the road signs that show the target number (a bonus, never required)
   function newPopTarget() {
     if (placement) return;
-    const max = Math.min(10, Math.max(5, world.numberSet.max));
-    let n = rng.int(1, max);
-    if (n === w.state.popTarget) n = n === max ? 1 : n + 1;
+    const n = pickDotTarget('easy', rng, w.state.popTarget);
     w.setPopTarget(n);
     popChip.hidden = false;
     popChip.innerHTML = `<span class="pop-sign">${n}</span><span>${t('pop.label', { n })}</span><b>${popCount}</b>`;
@@ -94,8 +99,7 @@ export function play(app, { worldIndex = 0, placement = false }) {
       fx.sparkles(c.x + (sc.x < 0 ? -c.w : c.w), c.y - c.w * 1.2, c.w * 0.25, calm ? 5 : 14);
       popChip.querySelector('b').textContent = String(popCount);
       popChip.classList.remove('bump'); void popChip.offsetWidth; popChip.classList.add('bump');
-      const [a, b] = sc.groups || [sc.value, 0];
-      speech.say(b ? t('pop.make', { a, b, n: sc.value }) : t('pop.one', { n: sc.value }), buddy.voiceStyle, { queue: true });
+      speech.say(dotSpeech(sc), buddy.voiceStyle, { queue: true });
       if (popCount % 5 === 0) { rewardCount.textContent = String(++shownRewards); sound.play('streak'); speech.say(t('pop.five'), buddy.voiceStyle, { queue: true }); }
     } else {
       sc.wobble = w.state.t;

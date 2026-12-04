@@ -1,5 +1,6 @@
 import { makeQuestion } from '../math/generator.js';
 import { makeGateValues } from '../math/distractors.js';
+import { dotSign as makeDotSign } from './dots.js';
 
 // The world simulation: a forgiving state machine, no DOM and no theme knowledge.
 // The car keeps rolling; at each gate scene the road eases to a stop and WAITS for the child.
@@ -19,13 +20,7 @@ export const TUNING = {
   sceneryFar: 60,
 };
 
-/** Split n dots (1-10) into two groups of at most 5, both groups used when possible (e.g. 5 -> 2 + 3). */
-export function splitDots(n, rng) {
-  if (n <= 1) return [n, 0];
-  const lo = Math.max(1, n - 5), hi = Math.min(5, n - 1);
-  const a = rng.int(lo, hi);
-  return [a, n - a];
-}
+export { splitDots } from './dots.js';
 
 export function createWorld({ pack, world, rng, calm = false, hooks = {}, levelFor = () => 0 }) {
   const cruise = TUNING.cruise * (calm ? 0.6 : 1);
@@ -46,16 +41,7 @@ export function createWorld({ pack, world, rng, calm = false, hooks = {}, levelF
     popTarget: null,        // "Pop the number": the number to tap on the road signs (null = no signs)
   };
   let signId = 0;
-  // A dot sign: about half show the target, the rest a nearby amount (so children look carefully).
-  // The dots come in two small groups (dice patterns of up to 5), e.g. 5 = 2 + 3, to help subitising.
-  function dotSign(target) {
-    let value = target;
-    if (rng.next() >= 0.45) {
-      const near = [-2, -1, 1, 2].map((d) => target + d).filter((v) => v >= 1 && v <= 10);
-      value = rng.pick(near);
-    }
-    return { value, groups: splitDots(value, rng) };
-  }
+  const dotSign = (target) => makeDotSign(target, rng, 'easy');
 
   // roadside decorations, spaced along both sides
   for (const side of [-1, 1]) {
