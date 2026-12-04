@@ -35,7 +35,7 @@ export function newProfile(app) {
       placeholder: t('about.namePlaceholder'), 'aria-label': t('about.name'), value: pick.name });
     input.addEventListener('input', () => { pick.name = input.value; });
     const ages = h('div.chip-row', { role: 'group', 'aria-label': t('about.age') });
-    for (let a = 4; a <= 10; a++) {
+    for (let a = 3; a <= 6; a++) {
       const b = h('button.chip', { type: 'button', 'aria-pressed': String(pick.age === a),
         onclick: () => { sound.play('pop'); pick.age = pick.age === a ? null : a; ages.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(Number(x.textContent) === pick.age))); } }, String(a));
       ages.append(b);

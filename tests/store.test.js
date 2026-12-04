@@ -26,7 +26,8 @@ test('profiles: nickname and age are optional; age sets a starting level', () =>
   assert.equal(q.name, 'Sara');
   assert.equal(q.gameLevel.race, 'hard');
   assert.equal(s.addProfile({ animal: 'bear', color: 'blue', name: 'A very very long nickname here' }).name.length, 16);
-  assert.equal(s.addProfile({ animal: 'bear', color: 'blue', age: 6 }).gameLevel.maze, 'easy');
+  assert.equal(s.addProfile({ animal: 'bear', color: 'blue', age: 4 }).gameLevel.maze, 'easy');
+  assert.equal(s.addProfile({ animal: 'bear', color: 'blue', age: 5 }).gameLevel.maze, 'medium');
 });
 
 test('best stars are kept and unlock the next world', () => {

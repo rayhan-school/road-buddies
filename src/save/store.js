@@ -195,7 +195,7 @@ export function isWorldUnlocked(profile, pack, index) {
 export const worldStars = (profile, packId, worldId) => profile?.progress?.[packId]?.[worldId]?.stars ?? 0;
 
 export const cleanName = (s) => String(s || '').replace(/[<>&"]/g, '').trim().slice(0, 16);
-export const levelForAge = (age) => (!age ? null : age <= 6 ? 'easy' : age === 7 ? 'medium' : 'hard');
+export const levelForAge = (age) => (!age ? null : age <= 4 ? 'easy' : age <= 6 ? 'medium' : 'hard');   // ages 3-4 start on Easy, 5-6 on Medium
 /** What to call the child: their nickname, or their buddy's name. */
 export const displayName = (profile, buddyName = '') => profile?.name || buddyName;
 

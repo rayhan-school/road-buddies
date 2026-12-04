@@ -107,7 +107,7 @@ export function adult(app) {
     const nameIn = h('input.name-input.small-input', { type: 'text', maxlength: '16', value: p.name || '', 'aria-label': t('about.name'), placeholder: t('about.namePlaceholder') });
     nameIn.addEventListener('change', () => { store.updateProfile(p.id, { name: nameIn.value }); render(); });
     const ageRow = h('div.chip-row');
-    for (let a = 4; a <= 10; a++) ageRow.append(h('button.chip', { type: 'button', 'aria-pressed': String(p.age === a),
+    for (let a = 3; a <= 6; a++) ageRow.append(h('button.chip', { type: 'button', 'aria-pressed': String(p.age === a),
       onclick: () => { store.updateProfile(p.id, { age: p.age === a ? null : a }); render(); } }, String(a)));
 
     return section(t('adult.players'),
