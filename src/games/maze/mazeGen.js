@@ -107,7 +107,7 @@ export function makePathMaze(cfg, step, range, rng) {
 
 /** Number Chain: tiles hold numbers; the sign says +n / -n; go to the tile you land on. */
 export function makeChainMaze(cfg, step, range, rng) {
-  const { rows, cols, jump = 3, free = false, forwardOnly = false } = cfg;
+  const { rows, cols, jump = 3, free = false, forwardOnly = false, tens = false } = cfg;
   if (cfg.max) range = { min: free ? 1 : 0, max: cfg.max };
   for (let attempt = 0; attempt < 300; attempt++) {
     const path = randomPath(rows, cols, rng, Math.min(rows * cols, rows + cols + 1));
@@ -119,6 +119,8 @@ export function makeChainMaze(cfg, step, range, rng) {
       const options = [];
       if (free) { for (let v = range.min; v <= range.max; v++) if (v !== prev) options.push(v - prev); }   // any new amount
       else for (let d = 1; d <= jump; d++) { if (prev + d <= range.max) options.push(d); if (!forwardOnly && prev - d >= range.min) options.push(-d); }
+      // Hard: big hops of +10 / -10 too (counted twice so they come up often)
+      if (tens) for (const d of [10, -10, 10, -10]) if (prev + d >= range.min && prev + d <= range.max) options.push(d);
       if (!options.length) { ok = false; break; }
       const d = rng.pick(options);
       ops.push(d); values.push(prev + d);

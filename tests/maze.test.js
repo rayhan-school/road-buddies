@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeMaze, checkMove, key, edgeKey } from '../src/games/maze/mazeGen.js';
+import { makeMaze, makeChainMaze, checkMove, key, edgeKey } from '../src/games/maze/mazeGen.js';
 import { mazeKinds, mazeConfig, MAZES_PER_LEVEL } from '../src/data/mazes.js';
 import { difficulties } from '../src/data/difficulty.js';
 import { createRng } from '../src/math/rng.js';
@@ -94,4 +94,17 @@ test('maze run: every cell can be reached, exits differ, the answer is on exactl
     if (lv === 'medium') assert.ok(q.answer <= 10);
     if (lv === 'easy') assert.ok(q.dots >= 1 && q.dots <= 5);
   }
+});
+
+test('Hop Along Hard has hops of +10 and -10 that stay in 0-20', () => {
+  const kind = mazeKinds.find((k) => k.id === 'hop');
+  const rng = createRng(33);
+  let tens = 0;
+  for (let i = 0; i < 200; i++) {
+    const b = makeChainMaze(mazeConfig(kind, 'hard', i % 3), null, { min: 0, max: 20 }, rng);
+    b.values.forEach((v) => assert.ok(v >= 0 && v <= 20));
+    tens += b.ops.filter((d) => Math.abs(d) === 10).length;
+  }
+  assert.ok(tens > 100, `only ${tens} hops of 10`);
+  for (let i = 0; i < 100; i++) assert.ok(!makeChainMaze(mazeConfig(kind, 'medium', 0), null, { min: 0, max: 15 }, rng).ops.some((d) => Math.abs(d) === 10));
 });

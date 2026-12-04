@@ -24,7 +24,7 @@ export const mazeKinds = [
       ${tile(20, 70, '#FFE066', '2')}${tile(83, 70, '#fff', '4')}${tile(146, 70, '#fff', '5')}
       <path d="M40 62 Q70 22 100 62" stroke="#2F9E6B" stroke-width="4" fill="none"/><path d="M93 56 L100 64 L91 66" stroke="#2F9E6B" stroke-width="4" fill="none"/>
       <rect x="52" y="14" width="40" height="26" rx="10" fill="#2F9E6B"/><text x="72" y="33" text-anchor="middle" font-size="17" font-weight="900" fill="#fff" font-family="Trebuchet MS,sans-serif">+2</text></svg>`,
-    levels: { easy: { rows: 3, cols: 3, jump: 2, max: 10 }, medium: { rows: 3, cols: 4, jump: 4, max: 15 }, hard: { rows: 4, cols: 4, jump: 9, max: 20 } },
+    levels: { easy: { rows: 3, cols: 3, jump: 2, max: 10 }, medium: { rows: 3, cols: 4, jump: 4, max: 15 }, hard: { rows: 4, cols: 4, jump: 9, max: 20, tens: true } },
   },
   {
     id: 'find', mode: 'target', nameKey: 'mz.find', aboutKey: 'mz.find.about', skillKey: 'mz.find.skill',
