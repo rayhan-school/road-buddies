@@ -18,7 +18,7 @@ test('maze cards: name, parent text, picture and 3 levels each', () => {
   }
 });
 
-for (const kind of mazeKinds) for (const d of difficulties) {
+for (const kind of mazeKinds.filter((x) => x.mode !== 'link')) for (const d of difficulties) {
   test(`${kind.id} ${d.id}: solvable with exactly one way`, () => {
     for (let round = 0; round < MAZES_PER_LEVEL; round++) for (let seed = 0; seed < 25; seed++) {
       const cfg = mazeConfig(kind, d.id, round);
@@ -53,3 +53,22 @@ for (const kind of mazeKinds) for (const d of difficulties) {
     }
   });
 }
+
+import { makeLink, validLine } from '../src/games/maze/linkGen.js';
+test('Link the Shapes: always solvable, lines never share a cell', () => {
+  for (const cfg of [{ size: 4, pairs: 2 }, { size: 5, pairs: 3 }, { size: 5, pairs: 4 }, { size: 6, pairs: 5 }]) {
+    for (let seed = 0; seed < 60; seed++) {
+      const pz = makeLink(cfg, createRng(seed));
+      assert.equal(pz.ends.length, cfg.pairs);
+      const used = new Set();
+      pz.solution.forEach((path, i) => {
+        assert.ok(validLine(pz, i, path, used), `seed ${seed}: hidden path ${i} is a valid line`);
+        path.forEach(([r, c]) => used.add(`${r},${c}`));
+      });
+      const ends = pz.ends.flatMap((e) => [e.a, e.b].map(([r, c]) => `${r},${c}`));
+      assert.equal(new Set(ends).size, ends.length, 'every shape has its own cell');
+    }
+  }
+  const pz = makeLink({ size: 4, pairs: 2 }, createRng(1));
+  assert.equal(validLine(pz, 0, [pz.ends[0].a]), false, 'a single cell is not a line');
+});

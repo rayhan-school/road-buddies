@@ -46,6 +46,15 @@ export const mazeKinds = [
       ${tile(128, 92 - 2, '#fff')}${dot(145, 107, '#3A86FF')}</svg>`,
     levels: { easy: { rows: 3, cols: 3, max: 5 }, medium: { rows: 3, cols: 4, max: 10 }, hard: { rows: 4, cols: 4, max: 10 } },
   },
+  {
+    id: 'link', mode: 'link', nameKey: 'mz.link', aboutKey: 'mz.link.about', skillKey: 'mz.link.skill',
+    art: `<svg viewBox="0 0 200 130" aria-hidden="true"><rect width="200" height="130" rx="18" fill="#FFE9F0"/>
+      ${[0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => `<rect x="${42 + c * 30}" y="${8 + r * 29}" width="30" height="29" fill="#fff" stroke="#D9D1E8" stroke-width="2"/>`).join('')).join('')}
+      <path d="M57 22 V109" stroke="#F03E3E" stroke-width="8" stroke-linecap="round"/><path d="M87 22 H147 V80" stroke="#1C7ED6" stroke-width="8" stroke-linecap="round" fill="none"/>
+      <circle cx="57" cy="22" r="10" fill="#F03E3E" stroke="#2B2140" stroke-width="2.5"/><circle cx="57" cy="109" r="10" fill="#F03E3E" stroke="#2B2140" stroke-width="2.5"/>
+      <rect x="78" y="13" width="18" height="18" rx="3" fill="#1C7ED6" stroke="#2B2140" stroke-width="2.5"/><rect x="138" y="71" width="18" height="18" rx="3" fill="#1C7ED6" stroke="#2B2140" stroke-width="2.5"/></svg>`,
+    levels: { easy: { size: 4, pairs: 2 }, medium: { size: 5, pairs: 3 }, hard: { size: 5, pairs: 4 } },
+  },
 ];
 
 export const MAZES_PER_LEVEL = 3;
