@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld } from '../src/engine/world.js';
-import { splitDots, dotSign, pickDotTarget, DOT_RANGE, isCombo } from '../src/engine/dots.js';
+import { splitDots, dotSign, pickDotTarget, DOT_RANGE, isCombo, subClusters } from '../src/engine/dots.js';
 import { createRng } from '../src/math/rng.js';
 import { pack1 } from '../src/data/packs/pack1.js';
 
@@ -132,4 +132,13 @@ test('Hard: ways to make 11-20 (13 = 8 | 5); the other signs make one more or le
     assert.ok(sg.groups.every((g) => g >= 1 && g <= 10), JSON.stringify(sg));
     assert.ok(Math.abs(sg.value - tgt) <= 1);
   }
+});
+
+test('big groups are drawn as two small dice patterns: 8 = 4 + 4, 7 = 4 + 3, 9 = 5 + 4', () => {
+  assert.deepEqual(subClusters(5), [5]);
+  assert.deepEqual(subClusters(6), [3, 3]);
+  assert.deepEqual(subClusters(7), [4, 3]);
+  assert.deepEqual(subClusters(8), [4, 4]);
+  assert.deepEqual(subClusters(9), [5, 4]);
+  assert.deepEqual(subClusters(10), [5, 5]);
 });

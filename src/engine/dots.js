@@ -54,3 +54,13 @@ export function dotSign(target, rng, level = 'easy') {
   }
   return { value, groups: splitDots(value, rng) };
 }
+
+/**
+ * How one group is drawn: groups over 5 become two small dice patterns side by side, so they can be
+ * seen at a glance too: 6 = 3 + 3, 7 = 4 + 3, 8 = 4 + 4, 9 = 5 + 4, 10 = 5 + 5.
+ */
+export function subClusters(g) {
+  if (g <= 5) return [g];
+  const a = Math.ceil(g / 2);
+  return [a, g - a];
+}

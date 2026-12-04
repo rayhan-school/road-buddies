@@ -1,5 +1,6 @@
 import { TUNING } from './world.js';
 import { rrect } from '../ui/draw.js';
+import { subClusters } from './dots.js';
 
 // Pseudo-3D renderer. Reads world state, draws with the theme. Owns no game rules.
 const K = 4;                // perspective constant
@@ -150,7 +151,8 @@ export function createRenderer(canvas, theme) {
     const u = p.u, post = u * 0.8;
     const groups = (sc.groups || [sc.value, 0]).filter((g) => g > 0);
     const box = u * (groups.length > 2 ? 0.27 : 0.34), gap = u * 0.06, pad = u * 0.06;
-    const widths = groups.map((g) => (g > 5 ? box * 1.7 : box));   // 6-9 dots: two rows, 5 on top
+    const sub = box * 0.82, subGap = box * 0.1;   // a big group = two small dice patterns close together
+    const widths = groups.map((g) => (g > 5 ? sub * 2 + subGap : box));
     const bw = widths.reduce((a, b) => a + b, 0) + (groups.length - 1) * gap + pad * 2, bh = box + pad * 2;
     const wob = sc.wobble && t - sc.wobble < 0.4 ? Math.sin((t - sc.wobble) * 40) * 0.15 : 0;
     const grow = sc.popped ? 1 + (t - sc.popped) * 2 : 1;
@@ -166,12 +168,16 @@ export function createRenderer(canvas, theme) {
     groups.forEach((g, i) => {
       const gw = widths[i], gy = -box / 2;
       if (i > 0) { ctx.strokeStyle = '#C9C3D9'; ctx.lineWidth = Math.max(1, u * 0.015); ctx.beginPath(); ctx.moveTo(gx - gap / 2, gy + box * 0.1); ctx.lineTo(gx - gap / 2, gy + box * 0.9); ctx.stroke(); }
-      ctx.fillStyle = ['#F25C54', '#3A86FF', '#2F9E6B', '#E07A1F'][i % 4];
-      const pts = g > 5
-        ? Array.from({ length: g }, (_, k) => [(k % 5 + 0.5) / 5, k < 5 ? 0.3 : 0.72])
-        : DICE[g] || [];
-      const rr = g > 5 ? box * 0.1 : box * 0.13;
-      for (const [dx, dy] of pts) { ctx.beginPath(); ctx.arc(gx + dx * gw, gy + dy * box, rr, 0, Math.PI * 2); ctx.fill(); }
+      const dot = ['#F25C54', '#3A86FF', '#2F9E6B', '#E07A1F'][i % 4];
+      const tint = ['#FDE7E5', '#E2EEFF', '#E0F4EA', '#FCEBDC'][i % 4];
+      // one "die": a light square with a dice pattern, so each small cluster reads as one unit
+      const die = (x, y, size, n) => {
+        ctx.fillStyle = tint; ctx.beginPath(); ctx.roundRect(x, y, size, size, size * 0.2); ctx.fill();
+        ctx.fillStyle = dot;
+        for (const [dx, dy] of DICE[n] || []) { ctx.beginPath(); ctx.arc(x + dx * size, y + dy * size, size * 0.13, 0, Math.PI * 2); ctx.fill(); }
+      };
+      if (g > 5) subClusters(g).forEach((c, j) => die(gx + j * (sub + subGap), gy + (box - sub) / 2, sub, c));   // 8 = 4 + 4
+      else die(gx, gy, box, g);
       gx += gw + gap;
     });
     ctx.restore();
