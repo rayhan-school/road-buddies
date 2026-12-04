@@ -5,7 +5,7 @@ import { characters, getCharacter, faceSvg, bodySvg } from '../../data/character
 import { getColor } from '../../data/colors.js';
 import { getDifficulty, typesAnswer } from '../../data/difficulty.js';
 import { createNumberPad } from '../../ui/numberPad.js';
-import { pickDotTarget, dotSign, isMakeTen } from '../../engine/dots.js';
+import { pickDotTarget, dotSign, isCombo } from '../../engine/dots.js';
 import { dotSpeech } from '../../ui/screens/play.js';
 import { getCup, RACES_PER_CUP } from '../../data/cups.js';
 import { getRacer, pickLine } from '../../data/racers.js';
@@ -103,7 +103,7 @@ export function raceScreen(app, params) {
   let popCount = 0;
   const renderPopChip = () => {
     popChip.hidden = false;
-    popChip.innerHTML = `<span class="pop-sign">${popTarget}</span><span>${isMakeTen(difficulty) ? t('pop.makeTen') : t('pop.label', { n: popTarget })}</span><b>${popCount}</b>`;
+    popChip.innerHTML = `<span class="pop-sign">${popTarget}</span><span>${isCombo(difficulty) ? t('pop.makeN', { n: popTarget }) : t('pop.label', { n: popTarget })}</span><b>${popCount}</b>`;
   };
   const placeScenery = (sc) => {
     if (rng.next() < 0.18) return Object.assign(sc, { kind: 'sign', x: sc.side * (1.95 + rng.next() * 0.3), ...dotSign(popTarget, rng, difficulty), popped: 0, wobble: 0 });
@@ -123,6 +123,7 @@ export function raceScreen(app, params) {
           popTarget = pickDotTarget(difficulty, rng, popTarget);
           for (const sc of scenery) if (sc.kind === 'sign' && !sc.popped) Object.assign(sc, dotSign(popTarget, rng, difficulty));
           renderPopChip();
+          if (isCombo(difficulty)) speech.say(t('pop.makeNSay', { n: popTarget }), {}, { queue: true });
         }
         sign.setQuestion(q, { mode: 'hidden' });
         sign.setVisible(true);
@@ -387,7 +388,7 @@ export function raceScreen(app, params) {
     renderer.resize();
     renderNitro();
     renderPopChip();
-    speech.say(isMakeTen(difficulty) ? t('pop.makeTenSay') : t('pop.say', { n: popTarget }), {}, { queue: true });
+    speech.say(isCombo(difficulty) ? t('pop.makeNSay', { n: popTarget }) : t('pop.say', { n: popTarget }), {}, { queue: true });
     loop.start();
     if (players.length > 1) showBig(getCharacter(profile.animal).name, 'count');
     intro();

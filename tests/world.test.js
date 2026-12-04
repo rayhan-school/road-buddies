@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld } from '../src/engine/world.js';
-import { splitDots, dotSign, pickDotTarget, DOT_RANGE, isMakeTen } from '../src/engine/dots.js';
+import { splitDots, dotSign, pickDotTarget, DOT_RANGE, isCombo } from '../src/engine/dots.js';
 import { createRng } from '../src/math/rng.js';
 import { pack1 } from '../src/data/packs/pack1.js';
 
@@ -91,11 +91,9 @@ test('"pop the dots" signs appear along the road and many show the target', () =
   assert.ok(w.state.scenery.some((s) => s.kind === 'friend'), 'animal friends along the road');
 });
 
-test('bigger amounts come in groups of 5 (12 = 5 + 5 + 2), and every level stays in its range', () => {
+test('dot signs stay in each level\'s range', () => {
   const rng = createRng(2);
   assert.deepEqual(splitDots(12, rng), [5, 5, 2]);
-  assert.deepEqual(splitDots(15, rng), [5, 5, 5]);
-  assert.deepEqual(splitDots(20, rng), [5, 5, 5, 5]);
   for (const level of ['easy', 'medium', 'hard']) {
     const { min, max } = DOT_RANGE[level];
     for (let i = 0; i < 300; i++) {
@@ -103,9 +101,9 @@ test('bigger amounts come in groups of 5 (12 = 5 + 5 + 2), and every level stays
       assert.ok(tgt >= min && tgt <= max);
       const sg = dotSign(tgt, rng, level);
       assert.equal(sg.groups.reduce((a, b) => a + b, 0), sg.value);
-      assert.ok(sg.groups.every((g) => g >= 0 && g <= (isMakeTen(level) ? 9 : 5)));
+      assert.ok(sg.groups.every((g) => g >= 0 && g <= (isCombo(level) ? 10 : 5)));
       assert.ok(sg.groups.length <= 4);
-      assert.ok(Math.abs(sg.value - tgt) <= 3);
+      assert.ok(Math.abs(sg.value - tgt) <= (isCombo(level) ? 1 : 2));
     }
   }
 });
@@ -122,4 +120,16 @@ test('Medium: ways to make 10 (7 | 3); the other signs make 9 or 11', () => {
     if (sg.value === 10) right++;
   }
   assert.ok(right > 120 && right < 280, `${right} of 400 make 10`);
+});
+
+test('Hard: ways to make 11-20 (13 = 8 | 5); the other signs make one more or less', () => {
+  const rng = createRng(6);
+  for (let i = 0; i < 400; i++) {
+    const tgt = pickDotTarget('hard', rng);
+    assert.ok(tgt >= 11 && tgt <= 20);
+    const sg = dotSign(tgt, rng, 'hard');
+    assert.equal(sg.groups.length, 2);
+    assert.ok(sg.groups.every((g) => g >= 1 && g <= 10), JSON.stringify(sg));
+    assert.ok(Math.abs(sg.value - tgt) <= 1);
+  }
 });

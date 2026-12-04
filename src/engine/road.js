@@ -170,7 +170,7 @@ export function createRenderer(canvas, theme) {
       const pts = g > 5
         ? Array.from({ length: g }, (_, k) => [(k % 5 + 0.5) / 5, k < 5 ? 0.3 : 0.72])
         : DICE[g] || [];
-      const rr = g > 5 ? box * 0.11 : box * 0.13;
+      const rr = g > 5 ? box * 0.1 : box * 0.13;
       for (const [dx, dy] of pts) { ctx.beginPath(); ctx.arc(gx + dx * gw, gy + dy * box, rr, 0, Math.PI * 2); ctx.fill(); }
       gx += gw + gap;
     });

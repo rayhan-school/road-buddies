@@ -2,7 +2,7 @@
 // Dots are shown in small dice-pattern groups so children can subitise instead of counting one by one:
 //   Easy:   2-10 dots in two groups (5 = 2 + 3)
 //   Medium: "ways to make 10": every sign is two groups (7 | 3); pop the ones that make exactly 10
-//   Hard:   10-20 dots in groups of 5 plus the rest (12 = 5 + 5 + 2)
+//   Hard:   "ways to make" 11-20: two groups of up to 10 (13 = 8 | 5); the others make one more or less
 
 /** Split n dots into groups of at most 5. */
 export function splitDots(n, rng) {
@@ -19,8 +19,10 @@ export function splitDots(n, rng) {
   return groups;
 }
 
-/** Dot range for each level (Road Buddies uses 'easy'). Medium is always "make 10". */
-export const DOT_RANGE = { easy: { min: 2, max: 10 }, medium: { min: 10, max: 10 }, hard: { min: 10, max: 20 } };
+/** Target range for each level (Road Buddies uses 'easy'). Medium is always "make 10", Hard "make 11-20". */
+export const DOT_RANGE = { easy: { min: 2, max: 10 }, medium: { min: 10, max: 10 }, hard: { min: 11, max: 20 } };
+/** Levels where the signs show two groups and you pop the ones that make the target. */
+export const isCombo = (level) => level === 'medium' || level === 'hard';
 export const isMakeTen = (level) => level === 'medium';
 
 export function pickDotTarget(level, rng, previous = null) {
@@ -33,11 +35,13 @@ export function pickDotTarget(level, rng, previous = null) {
 
 /** One sign: about half show the target, the rest a nearby amount so children look carefully. */
 export function dotSign(target, rng, level = 'easy') {
-  if (isMakeTen(level)) {
-    // ways to make 10: a | b with a + b = 10 on the right signs, 9 or 11 on the others
-    const a = rng.int(1, 9);
-    let b = 10 - a;
-    if (rng.next() >= 0.5) { const opts = [b - 1, b + 1].filter((x) => x >= 1 && x <= 9); b = rng.pick(opts); }
+  if (isCombo(level)) {
+    // ways to make the target: a | b with a + b = target on the right signs, one more or less on the others.
+    // Each group has at most 9 (for 10) or 10 dots (for 11-20), drawn as ten-frame rows.
+    const cap = target <= 10 ? 9 : 10;
+    const a = rng.int(Math.max(1, target - cap), Math.min(cap, target - 1));
+    let b = target - a;
+    if (rng.next() >= 0.5) { const opts = [b - 1, b + 1].filter((x) => x >= 1 && x <= cap); b = rng.pick(opts); }
     return { value: a + b, groups: [a, b] };
   }
   const { max } = DOT_RANGE[level] || DOT_RANGE.easy;

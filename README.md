@@ -107,7 +107,7 @@ Each has 3 steps. A step unlocks with 1 star on the step before; an adult can se
   (`sunny`, `desert`, `snow`), the 3 rivals, a story goal and a story page for the sticker album.
 - **Car extras** (spoiler, cap, crown...) live in `src/data/rewards.js`; one unlocks after every race.
 - **Pop the dots** along the track (`src/engine/dots.js`): Easy 2-10 dots in two groups; Medium "ways to make 10"
-  (pop the signs whose two groups make 10, e.g. 7 | 3); Hard 10-20 dots in groups of 5 (12 = 5 + 5 + 2).
+  (pop the signs whose two groups make 10, e.g. 7 | 3); Hard "ways to make" 11-20 (e.g. Make 13: 8 | 5).
   A right pop gives a small speed boost, every 5 pops a nitro charge.
 - **Rules** are in `src/games/race/raceWorld.js` (no DOM): Nitro Gates every few seconds, nitro charges
   (3 right in a row = super nitro, Shift key or the NITRO button), a pit stop half way (pick the 2 tires
