@@ -946,3 +946,26 @@ html.reduce-motion .bubble.show { animation: none !important; opacity: 1; }
   .pat-cell { width: 84px; height: 84px; }
   .basket-svg, .sort-bin { width: 180px; } .sort-in { max-width: 180px; } .sort-done { width: 34px; height: 34px; }
 }
+
+/* ===== Secret Pictures, Shape Code, Fill the Frame ===== */
+.pz-pics { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.sp-rows { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.sp-row { display: flex; align-items: center; gap: 10px; font-size: 40px; font-weight: 900; }
+.sp-pic { width: 64px; height: 64px; display: block; }
+.sp-op { min-width: 26px; text-align: center; }
+.sp-num { min-width: 56px; }
+.sp-ask { padding: 8px 18px; border-radius: 20px; background: #FFF6D6; }
+.sp-slot { width: 76px; height: 76px; font-size: 38px; }
+.code-key { display: flex; gap: 14px; padding: 8px 14px; border-radius: 18px; background: #F1EEF7; }
+.code-key-cell { display: flex; flex-direction: column; align-items: center; font-size: 30px; }
+.code-key-cell .sp-pic { width: 52px; height: 52px; }
+.pz-fill { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.frame-target { font-size: 64px; font-weight: 900; width: 110px; height: 110px; border-radius: 28px; background: #FFF3B0; border: 4px solid #2B2140; display: grid; place-items: center; }
+.frame-target.good { background: #D3F9D8; border-color: #2F9E44; }
+.frame-frames { --cell-size: 64px; flex-wrap: wrap; justify-content: center; }
+.frame-cell { border: 0; padding: 0; cursor: pointer; width: var(--cell-size); height: var(--cell-size); }
+@media (max-height: 520px) {
+  .sp-row { font-size: 26px; gap: 6px; } .sp-pic { width: 40px; height: 40px; } .sp-slot { width: 52px; height: 52px; font-size: 26px; }
+  .pz-pics { gap: 6px; } .sp-rows { gap: 2px; } .code-key-cell { font-size: 20px; } .code-key-cell .sp-pic { width: 34px; height: 34px; }
+  .frame-target { width: 64px; height: 64px; font-size: 38px; border-radius: 18px; } .pz-fill { gap: 8px; } .frame-frames { --cell-size: 44px; }
+}

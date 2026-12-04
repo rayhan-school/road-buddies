@@ -49,3 +49,45 @@ test('color code: codes use the key, no repeats, longer on harder levels', () =>
   }
   assert.ok(colorCode.make('hard', rng).code.length > colorCode.make('easy', rng).code.length);
 });
+
+test('secret pictures: rows add up, the answer is what the asked picture is worth', async () => {
+  const { secretPictures } = await import('../src/games/puzzles/secretPictures.js');
+  const rng = createRng(4);
+  for (const lv of levels) for (let i = 0; i < 300; i++) {
+    const tk = secretPictures.make(lv, rng);
+    assert.equal(tk.rows.length, { easy: 1, medium: 2, hard: 3 }[lv]);
+    // solve it the way a child would: first row is a double, then each row gives the next picture
+    const val = new Map();
+    for (const r of tk.rows) {
+      const [x, y] = r.syms;
+      if (x === y) val.set(x, r.total / 2);
+      else { assert.ok(val.has(x)); val.set(y, r.total - val.get(x)); }
+    }
+    assert.equal(val.get(tk.ask), tk.answer);
+    assert.ok(tk.answer >= 1 && Number.isInteger(tk.answer));
+    assert.equal(tk.choices.filter((c) => c === tk.answer).length, 1);
+    assert.ok(Math.max(...tk.rows.map((r) => r.total)) <= { easy: 8, medium: 10, hard: 18 }[lv]);
+  }
+});
+
+test('shape code: answer is the sum of the shapes by the key', async () => {
+  const { shapeCode } = await import('../src/games/puzzles/shapeCode.js');
+  const rng = createRng(5);
+  for (const lv of levels) for (let i = 0; i < 300; i++) {
+    const tk = shapeCode.make(lv, rng);
+    assert.equal(new Set(tk.key.map((k) => k.value)).size, tk.key.length);
+    assert.equal(tk.sum.reduce((s, x) => s + x.value, 0), tk.answer);
+    assert.ok(tk.sum.every((x) => tk.key.includes(x)));
+    assert.ok(tk.choices.includes(tk.answer) && new Set(tk.choices).size === tk.choices.length);
+  }
+});
+
+test('fill the frame: target fits the frame and is more than the start', async () => {
+  const { fillFrame } = await import('../src/games/puzzles/fillFrame.js');
+  const rng = createRng(6);
+  for (const lv of levels) for (let i = 0; i < 300; i++) {
+    const tk = fillFrame.make(lv, rng);
+    assert.ok(tk.answer > tk.start && tk.answer <= tk.cells);
+    assert.ok(tk.say.includes(String(tk.answer)));
+  }
+});

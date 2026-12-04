@@ -12,6 +12,9 @@ import { speech } from '../../audio/speech.js';
 import { numberBonds } from './numberBonds.js';
 import { robotAdds } from './robotAdds.js';
 import { colorCode } from './colorCode.js';
+import { secretPictures } from './secretPictures.js';
+import { shapeCode } from './shapeCode.js';
+import { fillFrame } from './fillFrame.js';
 import { shapeCards, SHAPE_ROUNDS } from '../../data/shapes.js';
 import { shapeHunt } from '../shapes/hunt.js';
 import { colorSort } from '../shapes/sort.js';
@@ -19,7 +22,7 @@ import { shadowMatch } from '../shapes/shadow.js';
 import { patterns } from '../shapes/pattern.js';
 
 // Puzzle modules: { id, tasks, make(level, rng), render(task, { onAnswer, onAllDone }) }
-export const puzzleModules = { bonds: numberBonds, robot: robotAdds, colors: colorCode };
+export const puzzleModules = { bonds: numberBonds, robot: robotAdds, colors: colorCode, pics: secretPictures, code: shapeCode, frame: fillFrame };
 export const shapeModules = { hunt: shapeHunt, sort: colorSort, shadow: shadowMatch, pattern: patterns };
 
 // Two home cards share these screens: Smart Puzzles and Shapes & Colors. Each section has its own cards,
