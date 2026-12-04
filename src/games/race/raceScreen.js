@@ -206,7 +206,7 @@ export function raceScreen(app, params) {
     if (!g?.q || g.result) return;
     sign.setVisible(true);
     if (g.typed) { if (!pad.open) pad.show(); el.classList.add('typing'); btnGo.hidden = true; }
-    else if (tray.hidden) showTray(g.values);
+    else if (tray.hidden && !g.committed) showTray(g.values);
   }
   // ---- drag the answer onto the car
   function carHit(x, y) {
@@ -220,8 +220,8 @@ export function raceScreen(app, params) {
       if (String(v).length > 2) tok.classList.add('wide');
       makeDraggable(tok, {
         onStart: () => { handHint.hidden = true; },
-        onTap: () => race.chooseLane(i - 1),
-        onDrop: (x, y) => { if (!carHit(x, y)) return false; race.chooseLane(i - 1); return true; },
+        onTap: () => { race.chooseLane(i - 1); hideTray(); sound.play('select'); },
+        onDrop: (x, y) => { if (!carHit(x, y)) return false; race.chooseLane(i - 1); hideTray(); sound.play('select'); return true; },
       });
       tray.append(tok);
     });
