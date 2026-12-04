@@ -5,9 +5,9 @@ import { buildColoring, equationText } from '../src/games/colorByCode/coloring.j
 import { difficulties } from '../src/data/difficulty.js';
 import { createRng } from '../src/math/rng.js';
 
-test('6 pictures with valid regions, every colour used', () => {
-  assert.equal(pictures.length, 6);
-  assert.equal(new Set(pictures.map((p) => p.id)).size, 6);
+test('9 pictures with valid regions, every colour used', () => {
+  assert.equal(pictures.length, 9);
+  assert.equal(new Set(pictures.map((p) => p.id)).size, 9);
   for (const p of pictures) {
     assert.equal(new Set(p.regions.map((r) => r.id)).size, p.regions.length, p.id);
     for (const r of p.regions) assert.ok(r.slot >= 0 && r.slot < p.colors.length, `${p.id}.${r.id}`);

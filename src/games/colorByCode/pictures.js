@@ -101,11 +101,67 @@ export const pictures = [
     ],
     deco: '<g fill="#fff"><circle cx="40" cy="120" r="3"/><circle cx="120" cy="30" r="3"/><circle cx="300" cy="40" r="3"/><circle cx="360" cy="120" r="3"/><circle cx="260" cy="150" r="2"/></g>',
   },
+  {
+    id: 'cow', name: 'Cow',
+    colors: ['#74C0FC', '#69DB7C', '#FFFFFF', '#495057', '#FFA8C5'],
+    regions: [
+      r('sky', 0, '<rect x="0" y="0" width="400" height="222"/>', [60, 46], 22),
+      r('grass', 1, '<rect x="0" y="222" width="400" height="78"/>', [345, 280], 20),
+      r('legsBack', 2, '<path d="M262 196 h24 v66 h-24Z M296 196 h24 v66 h-24Z"/>', [308, 250], 11),
+      r('legsFront', 2, '<path d="M138 196 h24 v66 h-24Z M172 196 h24 v66 h-24Z"/>', [150, 250], 11),
+      r('body', 2, '<ellipse cx="230" cy="168" rx="112" ry="58"/>', [300, 160], 20),
+      r('spot1', 3, '<ellipse cx="205" cy="148" rx="30" ry="20"/>', [205, 154], 13),
+      r('spot2', 3, '<ellipse cx="268" cy="196" rx="24" ry="15"/>', [268, 201], 11),
+      r('tail', 3, '<path d="M340 150 Q372 170 360 214 L350 212 Q358 178 334 160Z"/>', [356, 196], 9),
+      r('head', 2, '<ellipse cx="112" cy="132" rx="44" ry="48"/>', [112, 122], 13),
+      r('snout', 4, '<ellipse cx="112" cy="168" rx="32" ry="20"/>', [112, 174], 12),
+    ],
+    deco: '<path d="M72 98 Q52 88 58 106 Q66 112 76 108Z M152 98 Q172 88 166 106 Q158 112 148 108Z" fill="#495057" stroke="#2B2140" stroke-width="2"/>'
+      + '<path d="M86 88 Q80 70 90 66 M138 88 Q144 70 134 66" stroke="#2B2140" stroke-width="4" fill="none" stroke-linecap="round"/>'
+      + '<circle cx="96" cy="128" r="5" fill="#2B2140"/><circle cx="128" cy="128" r="5" fill="#2B2140"/><circle cx="102" cy="166" r="3" fill="#2B2140"/><circle cx="122" cy="166" r="3" fill="#2B2140"/>',
+  },
+  {
+    id: 'catUmbrella', name: 'Cat in the rain',
+    colors: ['#A5D8FF', '#FF6B6B', '#FFD43B', '#FFA94D', '#69DB7C', '#ADB5BD'],
+    regions: [
+      r('sky', 0, '<rect x="0" y="0" width="400" height="252"/>', [80, 205], 22),
+      r('ground', 5, '<rect x="0" y="252" width="400" height="48"/>', [340, 282], 18),
+      r('puddle', 0, '<ellipse cx="90" cy="276" rx="52" ry="13"/>', [90, 281], 11),
+      r('canopy', 1, '<path d="M90 110 A110 110 0 0 1 310 110 Q292 98 273 110 Q255 98 237 110 Q218 98 200 110 Q182 98 163 110 Q145 98 127 110 Q108 98 90 110Z"/>', [128, 84], 16),
+      r('stripe', 2, '<path d="M200 106 L160 8 Q200 -8 240 8Z"/>', [200, 52], 14),
+      r('canopyR', 2, '<path d="M262 104 L288 46 Q306 74 310 110 Q300 102 290 106Z"/>', [292, 88], 10),
+      r('body', 3, '<ellipse cx="200" cy="222" rx="40" ry="34"/>', [200, 230], 12),
+      r('boots', 4, '<path d="M164 240 h32 v18 q0 4 -4 4 h-28Z M204 240 h32 v22 h-28 q-4 0 -4 -4Z"/>', [180, 254], 9),
+      r('head', 3, '<path d="M166 162 A34 34 0 0 0 234 162 A34 34 0 0 0 229 144 L224 114 L204 129 Q200 128 196 129 L176 114 L171 144 A34 34 0 0 0 166 162Z"/>', [200, 188], 11),
+    ],
+    deco: '<path d="M200 110 V124" stroke="#2B2140" stroke-width="5" stroke-linecap="round"/>'
+      + '<circle cx="188" cy="156" r="4.5" fill="#2B2140"/><circle cx="212" cy="156" r="4.5" fill="#2B2140"/><path d="M196 168 L204 168 L200 173Z" fill="#E8590C"/>'
+      + '<path d="M178 170 H160 M178 175 L162 180 M222 170 H240 M222 175 L238 180" stroke="#2B2140" stroke-width="2"/>'
+      + [[40, 30], [70, 120], [340, 40], [360, 150], [30, 150], [330, 210], [260, 180]].map(([x, y]) => `<path d="M${x} ${y} q-5 9 0 12 q5 -3 0 -12Z" fill="#4DABF7" stroke="#1C7ED6" stroke-width="1.5"/>`).join(''),
+  },
+  {
+    id: 'squirrel', name: 'Squirrel',
+    colors: ['#FFF3BF', '#69DB7C', '#D9822B', '#FFE8CC', '#8B5A2B', '#F0C27B'],
+    regions: [
+      r('sky', 0, '<rect x="0" y="0" width="400" height="244"/>', [56, 50], 22),
+      r('grass', 1, '<rect x="0" y="244" width="400" height="56"/>', [330, 280], 18),
+      r('tail', 2, '<path d="M244 232 C336 236 360 150 326 96 C300 54 240 62 244 104 C248 134 290 128 288 162 C286 196 248 196 236 222Z"/>', [318, 120], 16),
+      r('body', 2, '<ellipse cx="204" cy="200" rx="52" ry="46"/>', [232, 206], 13),
+      r('belly', 3, '<ellipse cx="182" cy="208" rx="26" ry="30"/>', [182, 214], 12),
+      r('head', 2, '<path d="M164 92.2 A38 38 0 1 1 140 97.7 L146 64Z"/>', [168, 150], 12),
+      r('nut', 5, '<ellipse cx="124" cy="216" rx="20" ry="24"/>', [124, 224], 11),
+      r('cap', 4, '<path d="M100 210 Q100 184 124 184 Q148 184 148 210Z"/>', [124, 203], 10),
+      r('nut2', 5, '<ellipse cx="300" cy="268" rx="15" ry="18"/>', [300, 274], 9),
+      r('cap2', 4, '<path d="M282 262 Q282 244 300 244 Q318 244 318 262Z"/>', [300, 258], 8),
+    ],
+    deco: '<circle cx="150" cy="124" r="5" fill="#2B2140"/><circle cx="135" cy="138" r="4" fill="#2B2140"/>'
+      + '<path d="M128 146 Q140 152 150 146" stroke="#2B2140" stroke-width="2.5" fill="none"/><path d="M124 184 V176" stroke="#5C3A1A" stroke-width="4" stroke-linecap="round"/>',
+  },
 ];
 
 export const getPicture = (id) => pictures.find((p) => p.id === id) || (id === 'hive' ? hiveThumb() : pictures[0]);
 /** Which pictures belong to each level step (2 per step). */
-export const stepPictures = [['car', 'icecream', 'hive'], ['flower', 'elephant', 'hive'], ['butterfly', 'rocket', 'hive']];
+export const stepPictures = [['car', 'icecream', 'cow', 'hive'], ['flower', 'elephant', 'catUmbrella', 'hive'], ['butterfly', 'rocket', 'squirrel', 'hive']];
 
 /** Full SVG of a picture. fills: { regionId: colour } (unfilled regions are white). */
 export function pictureSvg(pic, fills = {}, { labels = null, size = null } = {}) {

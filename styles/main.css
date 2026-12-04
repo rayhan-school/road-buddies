@@ -976,3 +976,7 @@ html.reduce-motion .bubble.show { animation: none !important; opacity: 1; }
 .run-car-at { transition: transform calc(140ms * var(--dur)) ease-out; }
 .run-door-in.wobble { animation: shake calc(400ms * var(--dur)); transform-box: fill-box; }
 @media (max-height: 520px) { .run-board svg { width: min(80vw, calc((100vh - 120px) * var(--ar))); max-height: calc(100vh - 120px); } .run-board { padding: 4px; } }
+/* 4 pictures per step: 2 x 2 on tablets, one row on wide short screens */
+.cbc-pick-row { display: grid; grid-template-columns: repeat(2, auto); gap: 14px clamp(20px, 4vw, 48px); }
+.cbc-pick .cbc-thumb { width: clamp(200px, 30vmin, 290px); }
+@media (max-height: 520px) { .cbc-pick-row { grid-template-columns: repeat(4, auto); gap: 12px; } .cbc-pick .cbc-thumb { width: min(20vw, 180px); } }
