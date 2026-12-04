@@ -188,3 +188,40 @@ test('typing mode: no question is ever left open across the pit stop', async () 
     assert.equal(race.state.phase, 'done', `seed ${seed}: race finished`);
   }
 });
+
+import { makeRoadItems } from '../src/games/race/raceWorld.js';
+test('road items: coins, cones and ramps away from gates; a free lane always', () => {
+  for (const level of ['easy', 'medium', 'hard']) for (let seed = 0; seed < 20; seed++) {
+    const gates = [50, 116, 182, 248, 380, 446, 512, 578];
+    const items = makeRoadItems(660, gates, 330, level, createRng(seed));
+    assert.ok(items.some((i) => i.kind === 'coin'));
+    for (const it of items) {
+      assert.ok(!gates.some((g) => Math.abs(g - it.pos) < 10), 'not at a gate');
+      assert.ok([-1, 0, 1].includes(it.lane));
+    }
+    const byPos = new Map();
+    for (const it of items.filter((i) => i.kind === 'cone')) byPos.set(it.pos, (byPos.get(it.pos) || 0) + 1);
+    for (const n of byPos.values()) assert.ok(n <= 2, 'never all 3 lanes blocked');
+  }
+  const hardCones = makeRoadItems(660, [], 330, 'hard', createRng(1)).filter((i) => i.kind === 'cone').length;
+  const easyCones = makeRoadItems(660, [], 330, 'easy', createRng(1)).filter((i) => i.kind === 'cone').length;
+  assert.ok(hardCones > easyCones, 'harder levels have more cones');
+});
+
+test('driving: coins collected, cones slow you down for a moment, ramps give a jump', async () => {
+  const d = difficulties[0];
+  let bumps = 0, coins = 0, jumps = 0;
+  const race = createRace({ step: { ...d.steps[0], pitTotal: 10 }, difficulty: 'easy', range: 10, rivals: racers.slice(0, 3), rng: createRng(3),
+    hooks: { onBump() { bumps++; }, onCoin() { coins++; }, onRamp() { jumps++; }, onPit: async () => true } });
+  race.begin();
+  for (let i = 0; i < 60 * 300 && race.state.phase !== 'done'; i++) {
+    const g = race.current();
+    if (race.asking) race.chooseLane(g.values.indexOf(g.q.answer) - 1);
+    race.update(1 / 60);
+    if (i % 300 === 0) await Promise.resolve();
+  }
+  assert.equal(race.state.phase, 'done', 'still always finishes');
+  assert.equal(coins, race.state.coins);
+  assert.ok(coins + bumps + jumps > 0, 'the road had things on it');
+});
+

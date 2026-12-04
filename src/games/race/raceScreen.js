@@ -5,6 +5,8 @@ import { characters, getCharacter, faceSvg, bodySvg } from '../../data/character
 import { getColor } from '../../data/colors.js';
 import { getDifficulty, typesAnswer } from '../../data/difficulty.js';
 import { createNumberPad } from '../../ui/numberPad.js';
+import { makeDraggable } from '../../ui/drag.js';
+import { star as drawStar } from '../../ui/draw.js';
 import { pickDotTarget, dotSign, isCombo } from '../../engine/dots.js';
 import { dotSpeech } from '../../ui/screens/play.js';
 import { getCup, RACES_PER_CUP } from '../../data/cups.js';
@@ -57,9 +59,14 @@ export function raceScreen(app, params) {
   const placeEl = h('div.race-place', { 'aria-live': 'polite' }, '');
   const clockEl = showClock ? h('div.race-clock', {}, '0:00') : null;
   const lapTrack = h('div.lap-track');
-  const lapLabel = h('div.lap-label');
+  const lapLabel = h('div.lap-label', { hidden: true });   // picture-only HUD for young children
   const lapBar = h('div.lap-bar', { 'aria-hidden': 'true' }, lapLabel, lapTrack);
   const popChip = h('div.pop-chip.race-pop', { 'aria-live': 'polite', hidden: true });
+  const STAR_GOAL = { easy: 8, medium: 12, hard: 16 }[difficulty] || 8;
+  const starChip = h('div.star-chip', { 'aria-label': t('race.stars') }, h('span.star-ico', { html: icons.star }), h('b', {}, '0'), h('span.star-bar', {}, h('span.star-fill')));
+  const tray = h('div.answer-tray', { hidden: true });
+  const handHint = h('div.drag-hint', { hidden: true, 'aria-hidden': 'true', html: '👆' });
+  let hintShown = false;
   const hud = h('div.hud-left', {},
     iconButton(icons.home, t('btn.back'), () => app.go('raceCup', { difficulty, step }), 'chrome-btn'), placeEl, clockEl);
   const sign = createSignboard({ frames: 1, onSpeak: () => speakQuestion() });
@@ -81,7 +88,7 @@ export function raceScreen(app, params) {
     onChange: (text) => { const box = sign.el.querySelector('.q-box'); if (box && !box.classList.contains('solved')) box.textContent = text || '?'; },
     onSubmit: (v) => { race.answer(v); },
   });
-  const el = h('div.screen.play.race', {}, canvas, hud, popChip, lapBar, sign.el, chat, big, btnL, btnR, btnGo, btnNitro, overlay, pad.el, live);
+  const el = h('div.screen.play.race', {}, canvas, hud, popChip, starChip, lapBar, sign.el, tray, handHint, chat, big, btnL, btnR, btnGo, btnNitro, overlay, pad.el, live);
 
   // ---------- engine ----------
   const renderer = createRenderer(canvas, theme);
@@ -103,7 +110,9 @@ export function raceScreen(app, params) {
   let popCount = 0;
   const renderPopChip = () => {
     popChip.hidden = false;
-    popChip.innerHTML = `<span class="pop-sign">${popTarget}</span><span>${isCombo(difficulty) ? t('pop.makeN', { n: popTarget }) : t('pop.label', { n: popTarget })}</span><b>${popCount}</b>`;
+    // picture first: the number in a sign; for "make" levels a tiny "● + ● =" in front
+    popChip.innerHTML = `${isCombo(difficulty) ? '<span class="pop-make">●+●=</span>' : '<span class="pop-dots">●●</span>'}<span class="pop-sign">${popTarget}</span><b>${popCount}</b>`;
+    popChip.setAttribute('aria-label', isCombo(difficulty) ? t('pop.makeN', { n: popTarget }) : t('pop.label', { n: popTarget }));
   };
   const placeScenery = (sc) => {
     if (rng.next() < 0.18) return Object.assign(sc, { kind: 'sign', x: sc.side * (1.95 + rng.next() * 0.3), ...dotSign(popTarget, rng, difficulty), popped: 0, wobble: 0 });
@@ -127,13 +136,14 @@ export function raceScreen(app, params) {
         }
         sign.setQuestion(q, { mode: 'hidden' });
         sign.setVisible(true);
-        btnGo.hidden = typed;
-        if (typed) { pad.show(); el.classList.add('typing'); } else { pad.hide(); el.classList.remove('typing'); }
+        btnGo.hidden = true;
+        if (typed) { pad.show(); el.classList.add('typing'); } else { pad.hide(); el.classList.remove('typing'); showTray(values); }
         speakQuestion();
         live.textContent = `${questionSpeech(q)} ${values.join(', ')}`;
       },
       onAnswer(q, { correct, nitroKind, streak, lane }) {
         btnGo.hidden = true;
+        hideTray();
         pad.hide(); el.classList.remove('typing');
         const disc = renderer.gateDisc(lane) || { cx: renderer.car.x, cy: renderer.car.y - 80, r: 30 };
         if (correct) {
@@ -167,7 +177,7 @@ export function raceScreen(app, params) {
         showBig(t('race.pitStop'), 'pit');
         await wait(900);
         if (destroyed) return true;
-        pad.hide(); el.classList.remove('typing');
+        pad.hide(); el.classList.remove('typing'); hideTray();
         const done = await pitStop(overlay, { total, rng, onStep: () => sound.play('pop') });
         restoreQuestion();
         return done;
@@ -179,6 +189,14 @@ export function raceScreen(app, params) {
         if (photoFinish) setTimeout(() => takePhoto(place), 250);
       },
       onDone(result) { finishRace(result); },
+      onCoin(n) {
+        sound.play('collect');
+        starChip.querySelector('b').textContent = String(n);
+        starChip.querySelector('.star-fill').style.width = `${Math.min(100, (n / STAR_GOAL) * 100)}%`;
+        if (n === STAR_GOAL) { starChip.classList.add('full'); sound.play('streak'); showBig('⭐', 'nitro'); }
+      },
+      onBump() { sound.play('pop'); el.classList.remove('bumped'); void el.offsetWidth; el.classList.add('bumped'); },
+      onRamp() { sound.play('whoosh'); },
     },
   });
 
@@ -188,8 +206,40 @@ export function raceScreen(app, params) {
     if (!g?.q || g.result) return;
     sign.setVisible(true);
     if (g.typed) { if (!pad.open) pad.show(); el.classList.add('typing'); btnGo.hidden = true; }
-    else btnGo.hidden = false;
+    else if (tray.hidden) showTray(g.values);
   }
+  // ---- drag the answer onto the car
+  function carHit(x, y) {
+    const r = canvas.getBoundingClientRect(), c = renderer.car;
+    return Math.hypot(x - (r.left + c.x), y - (r.top + c.y - c.w * 0.45)) < c.w * 0.95;
+  }
+  function showTray(values) {
+    tray.innerHTML = '';
+    values.forEach((v, i) => {
+      const tok = h(`button.answer-token.t${i}`, { type: 'button', 'aria-label': String(v) }, h('span', {}, String(v).replace(/-/g, '−')));
+      if (String(v).length > 2) tok.classList.add('wide');
+      makeDraggable(tok, {
+        onStart: () => { handHint.hidden = true; },
+        onTap: () => race.chooseLane(i - 1),
+        onDrop: (x, y) => { if (!carHit(x, y)) return false; race.chooseLane(i - 1); return true; },
+      });
+      tray.append(tok);
+    });
+    tray.hidden = false;
+    if (!hintShown) {   // the first time: a hand shows how to drag an answer onto the car
+      hintShown = true;
+      requestAnimationFrame(() => {
+        const tr = tray.children[1]?.getBoundingClientRect(), r = canvas.getBoundingClientRect(), c = renderer.car;
+        if (!tr) return;
+        handHint.style.setProperty('--x0', `${tr.left + tr.width / 2}px`); handHint.style.setProperty('--y0', `${tr.top + tr.height / 2}px`);
+        handHint.style.setProperty('--x1', `${r.left + c.x}px`); handHint.style.setProperty('--y1', `${r.top + c.y - c.w * 0.4}px`);
+        handHint.hidden = false;
+        setTimeout(() => { handHint.hidden = true; }, 4200);
+      });
+    }
+  }
+  function hideTray() { tray.hidden = true; handHint.hidden = true; }
+
   function popSign(sg) {
     if (sg.value === popTarget) {
       sg.popped = race.state.t;
@@ -270,7 +320,9 @@ export function raceScreen(app, params) {
     if (firstTimeDone && store.addSticker(profile.id, `race:${cup.id}`)) newSticker = cup.id;
     const newBest = showClock ? store.saveBestTime(profile.id, `race:${cup.id}:${raceIdx}`, result.time) : false;
     const winner = result.place === 1 ? null : rivals.slice().sort((a, b) => race.state.rivals.find((r) => r.id === b.id).pos - race.state.rivals.find((r) => r.id === a.id).pos)[0];
-    const all = [...results, { ...result, profileId: profile.id, newExtra, newSticker, stepDone, newBest, winner: winner?.id || null, showClock }];
+    const starTrophy = race.state.coins >= STAR_GOAL;
+    if (starTrophy) { const ex = nextExtra(profile.extras?.owned); if (ex) store.unlockExtra(profile.id, ex.id); }
+    const all = [...results, { ...result, coins: race.state.coins, starGoal: STAR_GOAL, starTrophy, profileId: profile.id, newExtra, newSticker, stepDone, newBest, winner: winner?.id || null, showClock }];
     setTimeout(() => app.go('raceResults', { difficulty, step, race: raceIdx, players, turn, results: all }), 900);
   }
 
@@ -289,6 +341,28 @@ export function raceScreen(app, params) {
   });
   const onKey = (e) => { if (e.key === 'Shift' && !e.repeat) { e.preventDefault(); fireNitro(); } };
   window.addEventListener('keydown', onKey);
+
+  // stars to collect, cones to dodge, ramps to jump: big and simple shapes
+  function drawItem(ctx, p, it, tm) {
+    const u = p.u;
+    if (it.kind === 'coin') {
+      const spin = reduced ? 1 : Math.abs(Math.cos(tm * 3 + it.pos));
+      ctx.save(); ctx.translate(p.x, p.y - u * 0.35); ctx.scale(Math.max(0.25, spin), 1);
+      drawStar(ctx, 0, 0, u * 0.2, '#FFD43B', '#E59F00'); ctx.restore();
+    } else if (it.kind === 'cone') {
+      const fallen = it.taken === true;
+      ctx.save(); ctx.translate(p.x, p.y); if (fallen) ctx.rotate(1.2);
+      ctx.fillStyle = '#FF7A1A'; ctx.beginPath(); ctx.moveTo(-u * 0.16, 0); ctx.lineTo(0, -u * 0.5); ctx.lineTo(u * 0.16, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillRect(-u * 0.09, -u * 0.27, u * 0.18, u * 0.07);
+      ctx.fillStyle = '#E8590C'; ctx.fillRect(-u * 0.22, -u * 0.03, u * 0.44, u * 0.05);
+      ctx.restore();
+    } else if (it.kind === 'ramp') {
+      ctx.fillStyle = '#FFD43B'; ctx.strokeStyle = '#C99A1E'; ctx.lineWidth = Math.max(1.5, u * 0.03);
+      ctx.beginPath(); ctx.moveTo(p.x - u * 0.4, p.y); ctx.lineTo(p.x - u * 0.32, p.y - u * 0.25); ctx.lineTo(p.x + u * 0.32, p.y - u * 0.25); ctx.lineTo(p.x + u * 0.4, p.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#E8590C'; ctx.lineWidth = Math.max(2, u * 0.05);
+      for (const k of [-0.15, 0.15]) { ctx.beginPath(); ctx.moveTo(p.x + k * u - u * 0.08, p.y - u * 0.06); ctx.lineTo(p.x + k * u, p.y - u * 0.18); ctx.lineTo(p.x + k * u + u * 0.08, p.y - u * 0.06); ctx.stroke(); }
+    }
+  }
 
   function drawExtras(ctx, { x, y, w, t: tm }) {
     const p = race.state.player;
@@ -334,6 +408,7 @@ export function raceScreen(app, params) {
       scenery: scenery.map((sc) => (sc.kind === 'sign' ? Object.assign(sc, { d: sc.pos - p.pos }) : { d: sc.pos - p.pos, x: sc.x, kind: sc.kind, who: sc.who })),
       friendsMood: g?.result?.correct ? 'cheer' : 'wave',
       finishD: finishD < 60 ? finishD : null,
+      jump: s.jumpT > 0 ? 1 - s.jumpT / 0.9 : 0,
     };
   }
 
@@ -362,7 +437,11 @@ export function raceScreen(app, params) {
 
   const loop = createLoop((dt) => { race.update(dt); fx.update(dt); }, () => {
     const s = race.state;
-    const sprites = s.rivals.map((r) => ({
+    const itemSprites = s.items.filter((it) => !(it.kind === 'coin' && it.taken) && it.pos - s.player.pos > -1.5 && it.pos - s.player.pos < 45).map((it) => ({
+      d: it.pos - s.player.pos,
+      draw: (ctx, proj, tm) => drawItem(ctx, proj(it.lane, it.pos - s.player.pos), it, tm),
+    }));
+    const sprites = [...itemSprites, ...s.rivals.map((r) => ({
       d: r.pos - s.player.pos,
       draw: (ctx, proj, tm) => {
         const d = r.pos - s.player.pos;
@@ -370,7 +449,7 @@ export function raceScreen(app, params) {
         const p = proj(r.x, d);
         drawRivalRear(ctx, r.racer, p.x, p.y, p.u * 0.9, tm, Math.abs(d) < 4 ? 'wow' : 'happy');
       },
-    }));
+    }))];
     const fanPair = [fans[questionIdx % fans.length], fans[(questionIdx + 2) % fans.length]].map((c) => fanImgs[c.id]).filter(Boolean);
     if (race.state.waiting && !pad.open && !overlay.querySelector('.pit')) restoreQuestion();   // never stuck at a gate
     renderer.draw(view(), { faceImg, accent: color.hex, accentDark: color.dark, friendImgs: fanPair, reduced, effects: fx, sprites, carExtra: drawExtras,
@@ -398,7 +477,7 @@ export function raceScreen(app, params) {
     el,
     destroy() {
       destroyed = true;
-      loop.destroy(); input.destroy(); ro.disconnect(); speech.stop(); music.stop(); pad.destroy();
+      loop.destroy(); input.destroy(); ro.disconnect(); speech.stop(); music.stop(); pad.destroy(); hideTray();
       window.removeEventListener('keydown', onKey);
     },
     debug: { race, renderer },

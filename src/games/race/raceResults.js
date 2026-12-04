@@ -29,7 +29,7 @@ export function raceResults(app, { difficulty, step, race, players, turn, result
       h(`div.medal.p${r.place}`, {}, ordinal(r.place)),
       profileBadge(p, 70),
       h('div.result-stars', {}, starsRow(r.stars)),
-      h('div.small', {}, t('race.gates', { n: r.correct, of: r.total })),
+      h('div.result-stars-coins', { 'aria-label': t('race.stars') }, h('span', { html: icons.star }), h('b', {}, `${r.coins ?? 0}`), r.starTrophy ? h('span.trophy', {}, '🏆') : null),
       r.showClock ? h('div.small', {}, `${r.time.toFixed(1)} s${r.newBest ? ' · ' + t('race.newBest') : ''}`) : null,
       r.photoFinish ? h('div.small', {}, t('race.photoFinish')) : null);
     const card = h('div.race-result', {}, main);

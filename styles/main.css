@@ -769,3 +769,33 @@ html.reduce-motion .bubble.show { animation: none !important; opacity: 1; }
 .race-pop { position: absolute; top: 88px; inset-inline-start: 12px; z-index: 5; }
 .race-chat { top: 150px; }
 @media (max-height: 520px) { .race-pop { top: auto; bottom: 100px; inset-inline-start: 104px; } .race.typing .race-pop { inset-inline-start: 226px; bottom: 8px; } }
+.drag-ghost { opacity: .95; filter: drop-shadow(0 10px 8px rgba(0,0,0,.25)); }
+.dragging { opacity: .35; }
+
+/* ===== Race for little ones: stars, drag answers, simple HUD ===== */
+.star-chip { position: absolute; top: 88px; inset-inline-end: 12px; z-index: 5; display: flex; align-items: center; gap: 6px; background: #fff; border-radius: 24px; padding: 6px 12px; box-shadow: var(--shadow); font-size: 22px; }
+.star-ico svg { width: 30px; height: 30px; display: block; color: #E59F00; }
+.star-bar { width: 70px; height: 12px; border-radius: 6px; background: #EEE; overflow: hidden; }
+.star-fill { display: block; height: 100%; width: 0; background: #FFD43B; transition: width calc(200ms * var(--dur)); }
+.star-chip.full { background: #FFF3B0; }
+.pop-dots { color: #F25C54; font-size: 18px; letter-spacing: -2px; }
+.pop-make { font-weight: 900; color: var(--ink-soft); }
+.answer-tray { position: absolute; left: 50%; top: 210px; transform: translateX(-50%); z-index: 6; display: flex; gap: 22px; }
+.answer-token { width: 96px; height: 96px; border-radius: 50%; border: 6px solid #fff; cursor: grab; font-size: 44px; font-weight: 900; color: #2B2140;
+  box-shadow: 0 6px 0 rgba(0,0,0,.2); display: grid; place-items: center; animation: pulse calc(2s * var(--dur)) ease-in-out infinite; }
+.answer-token.wide { width: 150px; border-radius: 48px; font-size: 30px; }
+.answer-token.t0 { background: #FF8FAB; } .answer-token.t1 { background: #FFD166; } .answer-token.t2 { background: #8EC5FF; }
+.answer-token:active { cursor: grabbing; }
+.drag-hint { position: fixed; left: 0; top: 0; z-index: 40; font-size: 54px; pointer-events: none; animation: drag-hint 2s ease-in-out 2; }
+@keyframes drag-hint { 0% { transform: translate(var(--x0), var(--y0)); opacity: 0; } 15% { opacity: 1; } 75% { transform: translate(var(--x1), var(--y1)); opacity: 1; } 100% { transform: translate(var(--x1), var(--y1)); opacity: 0; } }
+.race.bumped .road { animation: bump-shake calc(300ms * var(--dur)); }
+@keyframes bump-shake { 30% { transform: translateX(-6px); } 70% { transform: translateX(6px); } }
+.result-stars-coins { display: flex; align-items: center; gap: 6px; font-size: 22px; }
+.result-stars-coins svg { width: 28px; height: 28px; color: #E59F00; display: block; }
+.trophy { font-size: 30px; }
+@media (max-height: 520px) {
+  .star-chip { top: 70px; font-size: 18px; padding: 4px 10px; }
+  .answer-tray { top: 150px; gap: 14px; }
+  .answer-token { width: 70px; height: 70px; font-size: 32px; border-width: 4px; }
+  .answer-token.wide { width: 120px; font-size: 22px; }
+}

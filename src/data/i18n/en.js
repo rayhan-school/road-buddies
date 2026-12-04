@@ -166,6 +166,7 @@ export default {
   'race.place1': '1st', 'race.place2': '2nd', 'race.place3': '3rd', 'race.place4': '4th',
   'race.lap': 'Lap {n}/{of}',
   'race.nitro': 'NITRO',
+  'race.stars': 'Stars collected',
   'race.gotNitro': 'Nitro!',
   'race.superNitro': 'Super nitro!',
   'race.go': 'GO!',

@@ -20,7 +20,39 @@ export const RACE = {
   maxNitro: 3,
   finishLinger: 2.2,
   typeWaitAt: 7,            // typing mode: the whole race waits this far before the gate until an answer is typed
+  // road challenges per level: cones to dodge (a bump only slows you a moment), coins, jump ramps
+  road: {
+    easy: { cones: 0.1, coinRows: 0.55, ramps: 0.12, speed: 1 },
+    medium: { cones: 0.3, coinRows: 0.5, ramps: 0.14, speed: 1.08 },
+    hard: { cones: 0.42, coinRows: 0.45, ramps: 0.16, speed: 1.15 },
+  },
+  bump: { slow: 0.45, time: 0.7 },
+  ramp: { extra: 5, time: 1.2 },
 };
+
+/**
+ * Pure: coins, cones and ramps along the track, away from gates and the pit stop.
+ * Every stretch keeps at least one lane free of cones, so a careful driver can always dodge.
+ */
+export function makeRoadItems(length, gates, pitPos, level, rng) {
+  const cfg = RACE.road[level] || RACE.road.easy;
+  const items = [];
+  const nearGate = (p) => gates.some((g) => Math.abs(g - p) < 12) || Math.abs(p - pitPos) < 14;
+  for (let p = 24; p < length - 20; p += 9) {
+    if (nearGate(p) || nearGate(p + 5)) continue;   // the whole row of coins stays away from gates
+    const r = rng.next();
+    if (r < cfg.cones) {
+      const lanes = rng.shuffle([-1, 0, 1]).slice(0, rng.next() < 0.3 ? 2 : 1);   // never all 3 lanes
+      for (const lane of lanes) items.push({ kind: 'cone', lane, pos: p });
+    } else if (r < cfg.cones + cfg.ramps) {
+      items.push({ kind: 'ramp', lane: rng.int(-1, 1), pos: p });
+    } else if (r < cfg.cones + cfg.ramps + cfg.coinRows) {
+      const lane = rng.int(-1, 1);
+      for (let k = 0; k < 4; k++) items.push({ kind: 'coin', lane, pos: p + k * 1.6 });
+    }
+  }
+  return items;
+}
 
 export function createRace({ step, difficulty = 'easy', range = 10, rivals, rng, hooks = {}, laps = RACE.laps, typed = () => false }) {
   const h = { onQuestion() {}, onAnswer() {}, onNitro() {}, onPass() {}, onPit: async () => true, onCount() {}, onGo() {}, onFinish() {}, onDone() {}, ...hooks };
@@ -34,6 +66,7 @@ export function createRace({ step, difficulty = 'easy', range = 10, rivals, rng,
     gates.push({ pos: p, q: null, values: null, result: null, committed: false, reveal: null });
   }
 
+  const road = RACE.road[difficulty] || RACE.road.easy;
   const s = {
     t: 0, phase: 'intro', countdown: 0, length, laps, pitPos, pitDone: false,
     player: { pos: 0, lane: 0, x: 0, speed: 0, boost: 0, boostExtra: 0, boostKind: null, nitro: [], streak: 0 },
@@ -43,8 +76,10 @@ export function createRace({ step, difficulty = 'easy', range = 10, rivals, rng,
     })),
     gates, gateIdx: 0, history: [], correct: 0, answered: 0,
     startT: 0, finishT: null, place: null, photoFinish: false, finishTimer: 0,
+    items: [], coins: 0, bumps: 0, conesPassed: 0, jumps: 0, pops: 0, nitros: 0, bestStreak: 0, slowT: 0, jumpT: 0,
   };
 
+  s.items = makeRoadItems(length, gates.map((g) => g.pos), pitPos, difficulty, rng);
   const current = () => s.gates[s.gateIdx] || null;
   const accuracy = () => (s.answered ? s.correct / s.answered : 0.7);
   const asking = () => { const g = current(); return !!(g && g.q && !g.result && g.pos - s.player.pos < RACE.showAt); };
@@ -62,6 +97,7 @@ export function createRace({ step, difficulty = 'easy', range = 10, rivals, rng,
     if (correct) {
       s.correct++;
       p.streak++;
+      s.bestStreak = Math.max(s.bestStreak, p.streak);
       nitroKind = p.streak % 3 === 0 ? 'super' : 'normal';
       if (p.nitro.length < RACE.maxNitro) p.nitro.push(nitroKind);
       else p.nitro[p.nitro.length - 1] = nitroKind === 'super' ? 'super' : p.nitro[p.nitro.length - 1];
@@ -112,6 +148,7 @@ export function createRace({ step, difficulty = 'easy', range = 10, rivals, rng,
     /** "Pop the dots" bonus: a small speed boost; every 5 pops also gives a nitro charge. */
     popBonus(count) {
       if (s.phase !== 'race') return;
+      s.pops = count;
       startBoost(RACE.auto.extra, 0.8, 'auto');
       if (count % 5 === 0 && s.player.nitro.length < RACE.maxNitro) s.player.nitro.push('normal');
     },
@@ -130,6 +167,7 @@ export function createRace({ step, difficulty = 'easy', range = 10, rivals, rng,
       const kind = p.nitro.shift();
       const n = RACE.nitro[kind];
       p.boostExtra = n.extra; p.boost = n.time; p.boostKind = kind;
+      s.nitros++;
       h.onNitro(kind);
       return kind;
     },
@@ -167,9 +205,25 @@ export function createRace({ step, difficulty = 'easy', range = 10, rivals, rng,
 
       // player
       if (p.boost > 0) p.boost -= sdt; else { p.boostExtra = 0; p.boostKind = null; }
-      const target = RACE.base + (p.boost > 0 ? p.boostExtra : 0);
-      p.speed += (target - p.speed) * Math.min(1, dt * (target > p.speed ? 3 : 1.5));
+      if (s.slowT > 0) s.slowT -= sdt;
+      if (s.jumpT > 0) s.jumpT -= sdt;
+      const target = (RACE.base * road.speed + (p.boost > 0 ? p.boostExtra : 0)) * (s.slowT > 0 ? RACE.bump.slow : 1);
+      p.speed += (target - p.speed) * Math.min(1, dt * (target > p.speed ? 3 : 4));
+      const before = p.pos;
       p.pos += p.speed * sdt;
+      // the car meets coins, cones and ramps in the lane it is in (lane changes are smooth, so use the nearest lane)
+      if (s.phase === 'race' && s.jumpT <= 0) {
+        const laneNow = Math.round(p.x);
+        for (const it of s.items) {
+          if (it.taken || it.pos <= before || it.pos > p.pos) continue;
+          if (it.kind === 'cone') { if (it.lane !== laneNow) { it.taken = 'passed'; s.conesPassed++; continue; } }
+          if (it.lane !== laneNow) continue;
+          it.taken = true;
+          if (it.kind === 'coin') { s.coins++; h.onCoin?.(s.coins); }
+          else if (it.kind === 'cone') { s.bumps++; s.slowT = RACE.bump.time; p.boost = 0; h.onBump?.(); }
+          else if (it.kind === 'ramp') { s.jumps++; s.jumpT = 0.9; startBoost(RACE.ramp.extra, RACE.ramp.time, 'auto'); h.onRamp?.(); }
+        }
+      }
 
       // rivals: personality + rubber band, softer near the end so nitro decides the finish
       const skill = 0.94 + 0.1 * accuracy();
@@ -179,7 +233,7 @@ export function createRace({ step, difficulty = 'easy', range = 10, rivals, rng,
         const band = prog > 0.8 ? 0.45 : 1;
         const gap = p.pos - r.pos;
         const adj = Math.max(-0.3, Math.min(0.3, gap / 55)) * band;
-        const rt = RACE.base * pace * (1 + adj) * skill * (r.finishT !== null ? 0.8 : 1);
+        const rt = RACE.base * road.speed * pace * (1 + adj) * skill * (r.finishT !== null ? 0.8 : 1);
         r.speed += (rt - r.speed) * Math.min(1, dt * 1.5);
         r.pos += r.speed * sdt;
         if ((r.laneTimer -= dt) <= 0) {
@@ -211,6 +265,7 @@ export function createRace({ step, difficulty = 'easy', range = 10, rivals, rng,
       } else if (s.phase === 'finish' && (s.finishTimer -= dt) <= 0) {
         s.phase = 'done';
         h.onDone({ place: s.place, stars: stars(), correct: s.correct, total: s.answered,
+          stats: { coins: s.coins, bumps: s.bumps, cones: s.conesPassed, pops: s.pops, bestStreak: s.bestStreak, nitros: s.nitros, jumps: s.jumps, place: s.place, correct: s.correct, total: s.answered },
           time: s.finishT - s.startT, photoFinish: s.photoFinish });
       }
     },

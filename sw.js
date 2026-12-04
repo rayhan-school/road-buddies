@@ -1,6 +1,6 @@
 // Offline support. Bump VERSION whenever files change so devices pick up the update.
 // tests/pwa.test.js checks that every file under src/ and styles/ is listed in PRECACHE.
-const VERSION = 'rb-v20';
+const VERSION = 'rb-v21';
 const PRECACHE = [
   './',
   'index.html',
@@ -56,6 +56,7 @@ const PRECACHE = [
   'src/ui/chrome.js',
   'src/ui/confetti.js',
   'src/ui/dom.js',
+  'src/ui/drag.js',
   'src/ui/draw.js',
   'src/ui/icons.js',
   'src/ui/numberPad.js',

@@ -252,7 +252,7 @@ export function createRenderer(canvas, theme) {
         const p = proj(s.carX, 0);
         const w = lane * 0.9;
         const tilt = Math.max(-0.12, Math.min(0.12, (s.lane - s.carX) * 0.25));
-        const bob = s.speed > 0.5 && !reduced ? Math.sin(t * 18) * 1.2 : 0;
+        const bob = (s.speed > 0.5 && !reduced ? Math.sin(t * 18) * 1.2 : 0) - (s.jump ? Math.sin(s.jump * Math.PI) * w * 0.45 : 0);
         carScreen = { x: p.x, y: p.y, w };
         theme.vehicle(ctx, { x: p.x, y: p.y, w, accent, accentDark, faceImg, tilt, bob });
         carExtra?.(ctx, { x: p.x, y: p.y + bob, w, tilt, t });

@@ -2,6 +2,7 @@ import { h } from '../../ui/dom.js';
 import { t } from '../../data/i18n/index.js';
 import { sound } from '../../audio/sound.js';
 import { speech } from '../../audio/speech.js';
+import { makeDraggable, inside } from '../../ui/drag.js';
 
 // Pit Stop: put on the 2 tires that make 10 (or 20 on Hard). Drawn as a number bond:
 // the total on top, two empty circles below, tires to choose from. Any pair that adds up works.
@@ -38,10 +39,13 @@ export function pitStop(parent, { total, rng, onStep = () => {} }) {
       row.innerHTML = '';
       tires.forEach((v, i) => {
         const used = slots.includes(i);
-        row.append(h(`button.tire${used ? '.used' : ''}${misses >= 2 && (v === a || v === total - a) && !used ? '.hint' : ''}`, {
+        const tire = h(`button.tire${used ? '.used' : ''}${misses >= 2 && (v === a || v === total - a) && !used ? '.hint' : ''}`, {
           type: 'button', disabled: used, 'aria-label': String(v),
-          onclick: () => pick(i),
-        }, h('span', {}, String(v))));
+          onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(i); } },
+        }, h('span', {}, String(v)));
+        // drag the tire onto an empty wheel (a tap also puts it on)
+        makeDraggable(tire, { onTap: () => pick(i), onDrop: (x, y) => { if (slotEls.some((s, k) => slots[k] === null && inside(s, x, y, 24))) { pick(i); return true; } return false; } });
+        row.append(tire);
       });
       slotEls.forEach((s, k) => { s.textContent = slots[k] === null ? '' : String(tires[slots[k]]); s.classList.toggle('filled', slots[k] !== null); });
     }
