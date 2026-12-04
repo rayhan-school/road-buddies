@@ -17,6 +17,7 @@ import { colorPick, colorScreen } from './games/colorByCode/colorScreen.js';
 import { mazeHome, mazeKindScreen, mazeScreen } from './games/maze/mazeScreen.js';
 import { puzzleHome, puzzleKind, puzzlePlay } from './games/puzzles/puzzleScreens.js';
 import { puzzleCards } from './data/puzzles.js';
+import { shapeCards } from './data/shapes.js';
 import { mazeKinds } from './data/mazes.js';
 import { difficulties } from './data/difficulty.js';
 import { stickerArt } from './data/stickers.js';
@@ -31,7 +32,8 @@ import { results } from './ui/screens/results.js';
 import { adult } from './ui/screens/adult.js';
 import { adultGate } from './ui/screens/adultGate.js';
 
-const screens = { presents, home, levels, album, raceCup: cupScreen, race: raceScreen, raceResults, colorPick, colorByCode: colorScreen, mazeHome, mazeKind: mazeKindScreen, maze: mazeScreen, puzzleHome, puzzleKind, puzzle: puzzlePlay, profiles, newProfile, map, play, results, adult, adultGate };
+const screens = { presents, home, levels, album, raceCup: cupScreen, race: raceScreen, raceResults, colorPick, colorByCode: colorScreen, mazeHome, mazeKind: mazeKindScreen, maze: mazeScreen, puzzleHome, puzzleKind, puzzle: puzzlePlay,
+  shapesHome: (app, p) => puzzleHome(app, { ...p, section: 'shapes' }), shapesKind: (app, p) => puzzleKind(app, { ...p, section: 'shapes' }), shapes: (app, p) => puzzlePlay(app, { ...p, section: 'shapes' }), profiles, newProfile, map, play, results, adult, adultGate };
 const root = document.getElementById('app');
 const store = createStore();
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -80,6 +82,7 @@ const app = {
 // Finished Color by Code pictures appear in the sticker album.
 albumSources.push(() => [...pictures, hiveThumb()].map((p) => ({ id: `cbc:${p.id}`, title: p.name, art: finishedSvg(p), text: '' })));
 albumSources.push(() => puzzleCards.flatMap((c) => difficulties.map((d) => ({ id: `pz:${c.id}-${d.id}`, title: `${t(c.nameKey)} · ${t(d.nameKey)}`, art: stickerArt.mazeTrophy(d.id), text: '' }))));
+albumSources.push(() => shapeCards.flatMap((c) => difficulties.map((d) => ({ id: `sc:${c.id}-${d.id}`, title: `${t(c.nameKey)} · ${t(d.nameKey)}`, art: c.art, text: '' }))));
 // Maze trophies: one per difficulty and level step.
 albumSources.push(() => mazeKinds.flatMap((k) => difficulties.map((d) => ({ id: `maze:${k.id}-${d.id}`, title: `${t(k.nameKey)} · ${t(d.nameKey)}`, art: stickerArt.mazeTrophy(d.id), text: '' }))));
 

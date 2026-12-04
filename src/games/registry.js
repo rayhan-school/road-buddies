@@ -15,6 +15,8 @@ export const games = [
     open: (app) => app.go('mazeHome') },
   { id: 'puzzles', nameKey: 'game.puzzles', aboutKey: 'about.puzzles', targetKey: 'target.puzzles', art: gameArt.puzzles, ready: true, levels: true,
     open: (app) => app.go('puzzleHome') },
+  { id: 'shapes', nameKey: 'game.shapes', aboutKey: 'about.shapes', targetKey: 'target.shapes', art: gameArt.shapes, ready: true, levels: true,
+    open: (app) => app.go('shapesHome') },
   { id: 'colorByCode', nameKey: 'game.colorByCode', aboutKey: 'about.colorByCode', targetKey: 'target.colorByCode', art: gameArt.colorByCode, ready: true, levels: true,
     start: (app, { difficulty, step }) => app.go('colorPick', { difficulty, step }) },
 ];

@@ -829,7 +829,6 @@ html.reduce-motion .bubble.show { animation: none !important; opacity: 1; }
 }
 
 /* ===== Smart Puzzles ===== */
-.hub-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .pz-play { background: linear-gradient(#F4EEFF, #E9E0FA); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 70px 16px 60px; }
 .pz-stage { background: #fff; border-radius: 30px; padding: 18px 26px; box-shadow: var(--shadow); max-width: 100%; transition: box-shadow calc(250ms * var(--dur)); }
 .pz-stage.good { box-shadow: 0 0 0 8px #9BE59B, var(--shadow); }
@@ -864,7 +863,6 @@ html.reduce-motion .bubble.show { animation: none !important; opacity: 1; }
 .cc-star { position: absolute; width: 68px; height: 68px; transform: translate(-50%, -50%); border: 0; background: transparent; cursor: pointer; padding: 0; }
 .cc-star svg { width: 100%; height: 100%; }
 .cc-star.done { filter: drop-shadow(0 0 6px #FFD43B); transform: translate(-50%, -50%) scale(1.1); }
-@media (max-width: 900px) { .hub-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } }
 @media (max-height: 520px) {
   .pz-play { padding: 56px 12px 40px; }
   .pz-stage { padding: 8px 14px; }
@@ -890,3 +888,61 @@ html.reduce-motion .bubble.show { animation: none !important; opacity: 1; }
 .link-hint { position: absolute; right: 16px; bottom: 16px; font-size: 34px; }
 @media (max-height: 520px) { .link-grid { width: min(70vw, calc(100vh - 110px)); } .link-pair svg { width: 22px; height: 22px; } }
 .banner-dots.big .dots-svg { height: 64px; }
+
+/* ===== Shapes & Colors ===== */
+.hub-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 860px); }
+@media (max-height: 520px) { .hub-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); width: min(100%, 980px); } }
+@media (max-width: 700px) and (orientation: portrait) { .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sc-play { background: linear-gradient(#FFF6E6, #FFE9C7); }
+.shape-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sc-hunt { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.hunt-head { display: flex; align-items: center; gap: 14px; }
+.hunt-target { width: 78px; height: 78px; padding: 8px; border-radius: 22px; background: #FFF3B0; border: 4px solid #2B2140; }
+.hunt-say { font-size: 26px; font-weight: 900; max-width: 420px; }
+.hunt-board { display: grid; grid-template-columns: repeat(var(--cols), 104px); grid-template-rows: repeat(var(--rows), 104px); gap: 14px; padding: 8px; }
+.hunt-item { border: 0; background: transparent; padding: 10px; cursor: pointer; border-radius: 50%; transition: transform calc(200ms * var(--dur)); }
+.hunt-item.found { background: #D3F9D8; box-shadow: 0 0 0 5px #2F9E44; }
+.sc-sort { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.sort-pile { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; min-height: 84px; max-width: 640px; }
+.sort-item, .shadow-piece, .pat-choice { width: 84px; height: 84px; padding: 8px; border: 0; background: #fff; border-radius: 22px; box-shadow: 0 4px 0 rgba(0,0,0,.14), 0 0 0 3px #EEE7F7; cursor: grab; }
+.sort-bins { display: flex; gap: 22px; justify-content: center; }
+.sort-bin { width: 150px; display: flex; flex-direction: column; align-items: center; }
+.basket-svg { width: 150px; height: auto; display: block; }
+.sort-in { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 30px; max-width: 150px; }
+.sort-done { width: 28px; height: 28px; }
+.sc-shadow { display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.shadow-row, .shadow-pieces { display: flex; gap: 24px; justify-content: center; }
+.shadow-slot { width: 110px; height: 110px; padding: 6px; }
+.shadow-slot.filled { animation: bump calc(400ms * var(--dur)) ease-out; }
+.shadow-piece.used { visibility: hidden; }
+.sc-pattern { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.pat-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.pat-cell { width: 72px; height: 72px; padding: 6px; }
+.pat-slot { border: 4px dashed #5B5070; border-radius: 18px; display: grid; place-items: center; font-size: 36px; font-weight: 900; color: #5B5070; }
+.pat-slot.good { border-style: solid; border-color: #2F9E6B; background: #E3F8EC; }
+@media (max-height: 520px) {
+  .hunt-target { width: 50px; height: 50px; padding: 4px; border-radius: 14px; } .hunt-say { font-size: 18px; }
+  .hunt-board { grid-template-columns: repeat(var(--cols), 74px); grid-template-rows: repeat(var(--rows), 74px); gap: 8px; padding: 2px; }
+  .sort-item, .shadow-piece, .pat-choice { width: 62px; height: 62px; padding: 5px; border-radius: 16px; }
+  .sc-sort { gap: 6px; } .sort-pile { min-height: 62px; gap: 8px; }
+  .basket-svg, .sort-bin { width: 100px; } .sort-done { width: 20px; height: 20px; }
+  .sc-shadow { gap: 12px; } .shadow-slot { width: 76px; height: 76px; }
+  .pat-cell { width: 50px; height: 50px; } .sc-pattern { gap: 10px; }
+}
+@media (max-width: 760px) and (min-height: 521px) { .hunt-board { grid-template-columns: repeat(var(--cols), 64px); grid-template-rows: repeat(var(--rows), 64px); } .pat-cell { width: 52px; height: 52px; } }
+/* six home cards: smaller pictures so two rows fit between the top buttons and the logos */
+@media (min-height: 521px) {
+  .home { padding-top: 92px; justify-content: center; }
+  .hub-grid { gap: 14px 18px; }
+  .hub-card { gap: 6px; padding: 10px 12px 12px; }
+  .hub-art svg { height: min(16vh, 150px); width: auto; margin: 0 auto; }
+  .hub-about { font-size: 14px; }
+}
+@media (max-height: 520px) { .hub-target { display: none; } }
+@media (min-height: 700px) and (min-width: 900px) {
+  .hunt-board { grid-template-columns: repeat(var(--cols), 128px); grid-template-rows: repeat(var(--rows), 128px); }
+  .sort-item, .shadow-piece, .pat-choice { width: 104px; height: 104px; }
+  .shadow-slot { width: 140px; height: 140px; }
+  .pat-cell { width: 84px; height: 84px; }
+  .basket-svg, .sort-bin { width: 180px; } .sort-in { max-width: 180px; } .sort-done { width: 34px; height: 34px; }
+}

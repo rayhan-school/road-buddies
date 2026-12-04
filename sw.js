@@ -1,6 +1,6 @@
 // Offline support. Bump VERSION whenever files change so devices pick up the update.
 // tests/pwa.test.js checks that every file under src/ and styles/ is listed in PRECACHE.
-const VERSION = 'rb-v28';
+const VERSION = 'rb-v31';
 const PRECACHE = [
   './',
   'index.html',
@@ -24,6 +24,7 @@ const PRECACHE = [
   'src/data/puzzles.js',
   'src/data/racers.js',
   'src/data/rewards.js',
+  'src/data/shapes.js',
   'src/data/sounds.js',
   'src/data/stickers.js',
   'src/data/themes/cars.js',
@@ -55,6 +56,10 @@ const PRECACHE = [
   'src/games/race/raceScreen.js',
   'src/games/race/raceWorld.js',
   'src/games/registry.js',
+  'src/games/shapes/hunt.js',
+  'src/games/shapes/pattern.js',
+  'src/games/shapes/shadow.js',
+  'src/games/shapes/sort.js',
   'src/main.js',
   'src/math/distractors.js',
   'src/math/generator.js',
@@ -80,6 +85,7 @@ const PRECACHE = [
   'src/ui/screens/presents.js',
   'src/ui/screens/profiles.js',
   'src/ui/screens/results.js',
+  'src/ui/shapes.js',
   'src/ui/signboard.js',
   'src/ui/tenframe.js',
   'assets/branding/icon-192.png',

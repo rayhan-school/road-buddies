@@ -52,7 +52,7 @@ export function createStore(storage = globalThis.localStorage) {
         name: cleanName(name), age: age ? Number(age) : null };
       // a sensible starting level for the hub games, from the age (a grown-up can change it)
       const lvl = levelForAge(p.age);
-      if (lvl) for (const g of ['race', 'maze', 'colorByCode']) p.gameLevel[g] = lvl;
+      if (lvl) for (const g of ['race', 'maze', 'colorByCode', 'puzzles', 'shapes']) p.gameLevel[g] = lvl;
       state.profiles.push(p);
       state.activeId = p.id;
       persist();

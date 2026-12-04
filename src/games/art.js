@@ -55,4 +55,11 @@ export const gameArt = {
     <rect x="82" y="120" width="36" height="14" rx="5" fill="#B9B3C8" stroke="#2B2140" stroke-width="3"/>
     <circle cx="160" cy="34" r="16" fill="#FFD43B"/><path d="M160 12 V4 M182 34 H190 M176 18 L182 12" stroke="#FFD43B" stroke-width="4" stroke-linecap="round"/>
     <rect x="16" y="20" width="26" height="26" rx="6" fill="#74C0FC" stroke="#2B2140" stroke-width="3"/><text x="29" y="40" text-anchor="middle" font-size="18" font-weight="900" font-family="Trebuchet MS,sans-serif">?</text></svg>`,
+
+  shapes: `<svg viewBox="0 0 200 150" aria-hidden="true">
+    <rect width="200" height="150" rx="22" fill="#FFF0D9"/>
+    <circle cx="58" cy="52" r="32" fill="#F03E3E" stroke="#2B2140" stroke-width="4"/>
+    <rect x="112" y="20" width="62" height="62" rx="4" fill="#1C7ED6" stroke="#2B2140" stroke-width="4"/>
+    <polygon points="62,92 98,140 26,140" fill="#FAB005" stroke="#2B2140" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="146,92 156,114 180,116 162,130 168,148 146,138 124,148 130,130 112,116 136,114" fill="#2F9E44" stroke="#2B2140" stroke-width="4" stroke-linejoin="round" transform="translate(0 -8)"/></svg>`,
 };

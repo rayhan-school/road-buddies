@@ -31,12 +31,14 @@ server.listen(0, async () => {
     await page.waitForSelector('.presents img');
     check(await page.locator('.presents img').count() >= 1, 'opening shows the logos');
     await page.mouse.click(5, 5);
+    await page.locator('.name-input').fill('Sam');
+    await page.locator('.big-go').click({ force: true });
     await page.locator('.face-card').first().click();
     await page.locator('.swatch').nth(3).click();
     await page.locator('.big-go').click({ force: true });
     await page.locator('.theme-card').first().click();
     await page.waitForSelector('.hub-card');
-    check(await page.locator('.hub-card').count() === 4, 'home hub shows 4 games');
+    check(await page.locator('.hub-card').count() === 6, 'home hub shows 6 games');
     await page.locator('.hub-card').first().click();
     await page.waitForSelector('.world-node');
     check(await page.locator('.world-node').count() === 7, 'world map shows 7 worlds');
@@ -46,7 +48,8 @@ server.listen(0, async () => {
     const st = () => page.evaluate(() => { const s = window.roadBuddies.view.debug?.world.state; return s && { phase: s.phase, lane: s.lane, values: s.gate?.values, answer: s.gate?.q.answer }; });
     let gates = 0;
     while (gates < 12) {
-      await page.waitForFunction(() => { const s = window.roadBuddies.view.debug?.world.state; return !s || s.phase === 'hold' || s.phase === 'ended'; }, null, { timeout: 30000 });
+      await page.waitForFunction(() => { const s = window.roadBuddies.view.debug?.world.state; return !s || s.phase === 'hold' || s.phase === 'ended' || document.querySelector('.decorate-skip'); }, null, { timeout: 30000 });
+      if (await page.$('.decorate-skip')) { await page.locator('.decorate-skip').click(); continue; }   // "decorate your car" every 3 answers
       const s = await st();
       if (!s || s.phase === 'ended') break;
       const target = s.values.indexOf(s.answer) - 1;
