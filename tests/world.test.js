@@ -142,3 +142,18 @@ test('big groups are drawn as two small dice patterns: 8 = 4 + 4, 7 = 4 + 3, 9 =
   assert.deepEqual(subClusters(9), [5, 4]);
   assert.deepEqual(subClusters(10), [5, 5]);
 });
+
+test('popping signs: a boost makes the car faster but it still stops at the gate', () => {
+  const w = createWorld({ pack: pack1, world: pack1.worlds[0], rng: createRng(4) });
+  for (let i = 0; i < 30 * 2; i++) w.update(1 / 30);   // into the first approach
+  const plain = createWorld({ pack: pack1, world: pack1.worlds[0], rng: createRng(4) });
+  for (let i = 0; i < 30 * 2; i++) plain.update(1 / 30);
+  w.boost(9, 3, 'nitro');
+  for (let i = 0; i < 20; i++) { w.update(1 / 30); plain.update(1 / 30); }
+  assert.ok(w.state.offset > plain.state.offset, 'boosted car went further');
+  assert.equal(w.state.boostKind, 'nitro');
+  for (let i = 0; i < 30 * 20; i++) w.update(1 / 30);
+  assert.equal(w.state.phase, 'hold', 'still waits at the gate');
+  assert.equal(w.state.boost, 0, 'boost ran out');
+  assert.equal(w.state.boostKind, null);
+});

@@ -16,6 +16,7 @@ import { getExtra, nextExtra } from '../../data/rewards.js';
 import { createRace, RACE } from './raceWorld.js';
 import { drawRivalRear, racerSvg } from './cars.js';
 import { pitStop } from './pitStop.js';
+import { POPS_FOR_NITRO, popChipHtml, popChipLabel, popCoachSpeech, showPopCoach } from '../../ui/popCoach.js';
 import { createRenderer } from '../../engine/road.js';
 import { createInput } from '../../engine/input.js';
 import { createLoop } from '../../engine/loop.js';
@@ -111,8 +112,9 @@ export function raceScreen(app, params) {
   const renderPopChip = () => {
     popChip.hidden = false;
     // picture first: the number in a sign; for "make" levels a tiny "● + ● =" in front
-    popChip.innerHTML = `${isCombo(difficulty) ? '<span class="pop-make">●+●=</span>' : '<span class="pop-dots">●●</span>'}<span class="pop-sign">${popTarget}</span><b>${popCount}</b>`;
-    popChip.setAttribute('aria-label', isCombo(difficulty) ? t('pop.makeN', { n: popTarget }) : t('pop.label', { n: popTarget }));
+    popChip.innerHTML = popChipHtml(popTarget, popCount, isCombo(difficulty));
+    popChip.setAttribute('aria-label', popChipLabel(popTarget, isCombo(difficulty)));
+    popChip.classList.toggle('learn', popCount < POPS_FOR_NITRO);
   };
   const placeScenery = (sc) => {
     if (rng.next() < 0.18) return Object.assign(sc, { kind: 'sign', x: sc.side * (1.95 + rng.next() * 0.3), ...dotSign(popTarget, rng, difficulty), popped: 0, wobble: 0 });
@@ -132,7 +134,8 @@ export function raceScreen(app, params) {
           popTarget = pickDotTarget(difficulty, rng, popTarget);
           for (const sc of scenery) if (sc.kind === 'sign' && !sc.popped) Object.assign(sc, dotSign(popTarget, rng, difficulty));
           renderPopChip();
-          if (isCombo(difficulty)) speech.say(t('pop.makeNSay', { n: popTarget }), {}, { queue: true });
+          if (popCount === 0) { showPopCoach(el, popTarget, { combo: isCombo(difficulty) }); speech.say(popCoachSpeech(popTarget, isCombo(difficulty)), {}, { queue: true }); }
+          else if (isCombo(difficulty)) speech.say(t('pop.makeNSay', { n: popTarget }), {}, { queue: true });
         }
         sign.setQuestion(q, { mode: 'hidden' });
         sign.setVisible(true);
@@ -170,7 +173,11 @@ export function raceScreen(app, params) {
       },
       onPass(racer, kind) { if (race.state.t - lastChat > 4) say(racer, pickLine(racer, kind, rng.next)); },
       onCount(n) { showBig(String(n), 'count'); sound.play('pop'); speech.say(String(n)); },
-      onGo() { showBig(t('race.go'), 'go'); sound.play('horn'); music.start({ ...theme.music, tempo: theme.music.tempo * 1.2 }, { calm }); },
+      onGo() {
+        showBig(t('race.go'), 'go'); sound.play('horn');
+        // once the race is on: show how popping the signs works (until the child has done it)
+        if (popCount === 0) setTimeout(() => { if (destroyed || popCount) return; showPopCoach(el, popTarget, { combo: isCombo(difficulty) }); speech.say(popCoachSpeech(popTarget, isCombo(difficulty)), {}, { queue: true }); }, 1200);
+        music.start({ ...theme.music, tempo: theme.music.tempo * 1.2 }, { calm }); },
       async onPit(total) {
         sign.setVisible(false);
         btnGo.hidden = true;
@@ -247,10 +254,16 @@ export function raceScreen(app, params) {
       sound.play('collect');
       const c = renderer.car;
       fx.sparkles(c.x + (sg.x < 0 ? -c.w : c.w), c.y - c.w * 1.2, c.w * 0.25, calm ? 5 : 14);
-      race.popBonus(popCount);
+      el.querySelector('.pop-coach')?.click();
+      const gotNitro = race.popBonus(popCount, POPS_FOR_NITRO);
       renderPopChip(); renderNitro();
       popChip.classList.remove('bump'); void popChip.offsetWidth; popChip.classList.add('bump');
-      if (!race.asking) speech.say(dotSpeech(sg), buddy.voiceStyle, { queue: true });
+      if (gotNitro) {
+        sound.play('streak');
+        showBig(t('pop.nitro'), 'nitro');
+        btnNitro.classList.remove('wiggle'); void btnNitro.offsetWidth; btnNitro.classList.add('wiggle');
+        speech.say(t('pop.nitro'), buddy.voiceStyle, { queue: true });
+      } else if (!race.asking) speech.say(dotSpeech(sg), buddy.voiceStyle, { queue: true });
     } else { sg.wobble = race.state.t; sound.play('pop'); }
   }
   function steer(d) { sound.unlock(); if (race.steer(d)) sound.play('lane'); }
@@ -453,7 +466,7 @@ export function raceScreen(app, params) {
     const fanPair = [fans[questionIdx % fans.length], fans[(questionIdx + 2) % fans.length]].map((c) => fanImgs[c.id]).filter(Boolean);
     if (race.state.waiting && !pad.open && !overlay.querySelector('.pit')) restoreQuestion();   // never stuck at a gate
     renderer.draw(view(), { faceImg, accent: color.hex, accentDark: color.dark, friendImgs: fanPair, reduced, effects: fx, sprites, carExtra: drawExtras,
-      crowd: fans.map((c) => fanImgs[c.id]).filter(Boolean) });
+      crowd: fans.map((c) => fanImgs[c.id]).filter(Boolean), popHint: popCount < POPS_FOR_NITRO ? popTarget : null });
     updateHud();
   });
 
@@ -467,7 +480,6 @@ export function raceScreen(app, params) {
     renderer.resize();
     renderNitro();
     renderPopChip();
-    speech.say(isCombo(difficulty) ? t('pop.makeNSay', { n: popTarget }) : t('pop.say', { n: popTarget }), {}, { queue: true });
     loop.start();
     if (players.length > 1) showBig(getCharacter(profile.animal).name, 'count');
     intro();

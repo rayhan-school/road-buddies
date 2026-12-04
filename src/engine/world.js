@@ -39,6 +39,7 @@ export function createWorld({ pack, world, rng, calm = false, hooks = {}, levelF
     scenery: [],
     friendsMood: 'wave',    // wave | cheer | idle
     popTarget: null,        // "Pop the number": the number to tap on the road signs (null = no signs)
+    boost: 0, boostExtra: 0, boostKind: null,   // popping signs: a short burst of speed (never past a gate)
   };
   let signId = 0;
   const dotSign = (target) => makeDotSign(target, rng, 'easy');
@@ -121,6 +122,12 @@ export function createWorld({ pack, world, rng, calm = false, hooks = {}, levelF
 
   const api = {
     state: s,
+    /** A burst of speed (popping signs). The car still slows down and stops at every gate. */
+    boost(extra, time, kind = 'pop') {
+      s.boostExtra = Math.max(extra, s.boost > 0 ? s.boostExtra : 0);
+      s.boost = Math.max(s.boost, time);
+      s.boostKind = kind === 'nitro' || s.boostKind === 'nitro' && s.boost > 0 ? 'nitro' : kind;
+    },
     /** Turn on the "pop the number" road signs with this target (signs appear as new scenery comes in). */
     setPopTarget(n) {
       s.popTarget = n;
@@ -150,7 +157,9 @@ export function createWorld({ pack, world, rng, calm = false, hooks = {}, levelF
     update(dt) {
       s.t += dt;
       s.carX += (s.lane - s.carX) * Math.min(1, dt * 7);
-      let target = cruise;
+      if (s.boost > 0 && (s.boost -= dt) <= 0) { s.boost = 0; s.boostExtra = 0; s.boostKind = null; }
+      const fast = cruise + (s.boost > 0 ? s.boostExtra : 0);
+      let target = fast;
 
       switch (s.phase) {
         case 'intro':
@@ -158,7 +167,7 @@ export function createWorld({ pack, world, rng, calm = false, hooks = {}, levelF
           break;
         case 'approach': {
           const left = s.gate.d - TUNING.hold;
-          target = Math.max(0.9, cruise * Math.min(1, left / 14));
+          target = Math.max(0.9, fast * Math.min(1, left / (14 * fast / cruise)));
           if (left <= 0.02) {
             s.gate.d = TUNING.hold;
             s.phase = 'hold';
@@ -174,7 +183,7 @@ export function createWorld({ pack, world, rng, calm = false, hooks = {}, levelF
           if (s.idle >= s.nextPrompt) { s.nextPrompt += 10; h.onPrompt(); }
           break;
         case 'pass':
-          target = cruise * 0.75;
+          target = fast * 0.75;
           if (!s.gate.result && s.gate.d <= 0.15) resolve();
           break;
         case 'afterCorrect':

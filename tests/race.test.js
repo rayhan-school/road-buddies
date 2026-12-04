@@ -225,3 +225,17 @@ test('driving: coins collected, cones slow you down for a moment, ramps give a j
   assert.ok(coins + bumps + jumps > 0, 'the road had things on it');
 });
 
+
+test('pop the dots: every pop is a speed boost and every 3 pops give a nitro charge', () => {
+  const d = difficulties[0];
+  const race = createRace({ step: { ...d.steps[0], pitTotal: 10 }, difficulty: 'easy', range: 10, rivals: racers.slice(0, 3), rng: createRng(5), hooks: { onPit: async () => true } });
+  race.begin();
+  for (let i = 0; i < 60 * 10 && race.state.phase !== 'race'; i++) race.update(1 / 60);
+  assert.equal(race.state.phase, 'race');
+  const before = race.state.player.nitro.length;
+  assert.equal(race.popBonus(1), false);
+  assert.ok(race.state.player.boost > 0, 'a pop is a little boost');
+  assert.equal(race.popBonus(2), false);
+  assert.equal(race.popBonus(3), true, 'third pop earns nitro');
+  assert.equal(race.state.player.nitro.length, Math.min(RACE.maxNitro, before + 1));
+});

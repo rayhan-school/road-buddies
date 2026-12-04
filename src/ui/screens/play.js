@@ -18,6 +18,7 @@ import { helpFor } from '../../math/mastery.js';
 import { placementPack, placementWorld, scorePlacement } from '../../data/placement.js';
 import { getExtra, decorationChoices } from '../../data/rewards.js';
 import { pickDotTarget } from '../../engine/dots.js';
+import { POPS_FOR_NITRO, popChipHtml, popChipLabel, popCoachSpeech, showPopCoach, drawBoostFlames, drawSpeedLines } from '../popCoach.js';
 import { carPreview } from '../../games/race/cupScreen.js';
 import { speech } from '../../audio/speech.js';
 import { music } from '../../audio/music.js';
@@ -86,9 +87,16 @@ export function play(app, { worldIndex = 0, placement = false }) {
     if (placement) return;
     const n = pickDotTarget('easy', rng, w.state.popTarget);
     w.setPopTarget(n);
+    renderPopChip();
+    // until the child has popped a few, show how it works (card + spoken hint + a hand on the road)
+    if (popCount === 0) { showPopCoach(el, n); speech.say(popCoachSpeech(n), {}, { queue: true }); }
+  }
+  function renderPopChip() {
+    const n = w.state.popTarget;
     popChip.hidden = false;
-    popChip.innerHTML = `<span class="pop-sign">${n}</span><span>${t('pop.label', { n })}</span><b>${popCount}</b>`;
-    if (w.state.gatesDone === 0) speech.say(t('pop.say', { n }), {}, { queue: true });
+    popChip.innerHTML = popChipHtml(n, popCount);
+    popChip.setAttribute('aria-label', popChipLabel(n));
+    popChip.classList.toggle('learn', popCount < POPS_FOR_NITRO);
   }
   function tryPop(sc) {
     const c = renderer.car;
@@ -97,9 +105,20 @@ export function play(app, { worldIndex = 0, placement = false }) {
       popCount++;
       sound.play('collect');
       fx.sparkles(c.x + (sc.x < 0 ? -c.w : c.w), c.y - c.w * 1.2, c.w * 0.25, calm ? 5 : 14);
-      popChip.querySelector('b').textContent = String(popCount);
+      el.querySelector('.pop-coach')?.click();
+      // every pop: a burst of speed; every few pops: NITRO
+      if (popCount % POPS_FOR_NITRO === 0) {
+        w.boost(calm ? 5 : 9, 3.2, 'nitro');
+        sound.play('streak');
+        showBubble(t('pop.nitro'));
+        speech.say(t('pop.nitro'), buddy.voiceStyle, { queue: true });
+      } else {
+        w.boost(calm ? 2 : 4, 1.3, 'pop');
+        showBubble(t('pop.zoom'));
+        speech.say(dotSpeech(sc), buddy.voiceStyle, { queue: true });
+      }
+      renderPopChip();
       popChip.classList.remove('bump'); void popChip.offsetWidth; popChip.classList.add('bump');
-      speech.say(dotSpeech(sc), buddy.voiceStyle, { queue: true });
       if (popCount % 5 === 0) { rewardCount.textContent = String(++shownRewards); sound.play('streak'); speech.say(t('pop.five'), buddy.voiceStyle, { queue: true }); }
     } else {
       sc.wobble = w.state.t;
@@ -263,10 +282,12 @@ export function play(app, { worldIndex = 0, placement = false }) {
   const drawDecorations = (ctx, { x, y, w: cw }) => {
     ctx.save(); ctx.translate(x, y);
     for (const id of Object.values(profile.extras?.worn || {})) getExtra(id)?.draw(ctx, cw);
+    if (w.state.boost > 0 && w.state.speed > 1) drawBoostFlames(ctx, cw, w.state.boostKind, w.state.t, reduced);
     ctx.restore();
+    if (w.state.boostKind === 'nitro' && w.state.boost > 0 && w.state.speed > 1 && !reduced) drawSpeedLines(ctx, renderer.size.W, renderer.size.H, w.state.t);
   };
   const loop = createLoop((dt) => { if (!decorating) w.update(dt); fx.update(dt); }, () => {
-    renderer.draw(w.state, { faceImg, accent: color.hex, accentDark: color.dark, friendImgs: friends, reduced, effects: fx, carExtra: drawDecorations, crowd });
+    renderer.draw(w.state, { faceImg, accent: color.hex, accentDark: color.dark, friendImgs: friends, reduced, effects: fx, carExtra: drawDecorations, crowd, popHint: popCount < POPS_FOR_NITRO ? w.state.popTarget : null });
     const c = renderer.car;
     bubble.style.transform = `translate(${c.x}px, ${c.y - c.w * 1.25}px)`;
   });

@@ -146,8 +146,10 @@ export function createRenderer(canvas, theme) {
     1: [[0.5, 0.5]], 2: [[0.25, 0.25], [0.75, 0.75]], 3: [[0.2, 0.2], [0.5, 0.5], [0.8, 0.8]],
     4: [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]], 5: [[0.22, 0.22], [0.78, 0.22], [0.5, 0.5], [0.22, 0.78], [0.78, 0.78]],
   };
+  let popHint = null;   // while a child is learning "pop the dots": the target, so the right signs glow
   function drawSign(sc, p, t) {
     if (sc.popped && t - sc.popped > 0.5) return;
+    const hinted = popHint !== null && !sc.popped && sc.value === popHint && sc.d > 1.5;
     const u = p.u, post = u * 0.8;
     const groups = (sc.groups || [sc.value, 0]).filter((g) => g > 0);
     const box = u * (groups.length > 2 ? 0.27 : 0.34), gap = u * 0.06, pad = u * 0.06;
@@ -161,6 +163,14 @@ export function createRenderer(canvas, theme) {
     ctx.translate(p.x, p.y); ctx.rotate(wob);
     ctx.fillStyle = '#8A93A3'; ctx.fillRect(-u * 0.03, -post, u * 0.06, post);
     ctx.translate(0, -post - bh / 2); ctx.scale(grow, grow);
+    if (hinted) {   // a soft pulsing glow says "tap me"
+      const pulse = 0.5 + 0.5 * Math.sin(t * 6);
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 212, 59, ${0.45 + 0.35 * pulse})`;
+      const gl = u * (0.1 + 0.05 * pulse);
+      ctx.beginPath(); ctx.roundRect(-bw / 2 - gl, -bh / 2 - gl, bw + gl * 2, bh + gl * 2, bh * 0.4); ctx.fill();
+      ctx.restore();
+    }
     ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#2B2140'; ctx.lineWidth = Math.max(2, u * 0.035);
     ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, bh * 0.25); ctx.fill(); ctx.stroke();
     // each group sits in its own little box, so "2 and 3" can be seen at a glance
@@ -180,6 +190,13 @@ export function createRenderer(canvas, theme) {
       else die(gx, gy, box, g);
       gx += gw + gap;
     });
+    if (hinted) {   // a hand tapping the sign
+      const tap = Math.abs(Math.sin(t * 4));
+      const fs = Math.max(22, u * 0.55);
+      ctx.font = `${fs}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText('\u{1F446}', bw * 0.18, bh * 0.15 + tap * u * 0.12);
+    }
     ctx.restore();
     if (!sc.popped && sc.d > 1.5) signHits.push({ sc, x0: p.x - bw * 0.7, x1: p.x + bw * 0.7, y0: p.y - post - bh * 1.3, y1: p.y - post + bh * 0.3 });
   }
@@ -203,8 +220,9 @@ export function createRenderer(canvas, theme) {
     hitTest(x, y) { return hit.find((b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1)?.lane ?? null; },
     gateDisc(laneX) { return hit.find((b) => b.lane === laneX) || null; },
 
-    draw(s, { faceImg, accent, accentDark, friendImgs, reduced, effects, sprites: sprites2, carExtra, crowd }) {
+    draw(s, { faceImg, accent, accentDark, friendImgs, reduced, effects, sprites: sprites2, carExtra, crowd, popHint: hint = null }) {
       const t = s.t;
+      popHint = hint;
       ctx.clearRect(0, 0, W, H);
       theme.background.sky(ctx, W, horizon, t, reduced, P);
       // gentle waves: the bend changes slowly as you drive (calmer when motion is reduced)

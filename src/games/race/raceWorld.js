@@ -145,12 +145,16 @@ export function createRace({ step, difficulty = 'easy', range = 10, rivals, rng,
       return true;
     },
     go: commit,
-    /** "Pop the dots" bonus: a small speed boost; every 5 pops also gives a nitro charge. */
-    popBonus(count) {
-      if (s.phase !== 'race') return;
+    /** "Pop the dots" bonus: a speed boost for every pop; every `every` pops also gives a nitro charge.
+     *  Returns true when this pop earned a nitro. */
+    popBonus(count, every = 3) {
+      if (s.phase !== 'race') return false;
       s.pops = count;
-      startBoost(RACE.auto.extra, 0.8, 'auto');
-      if (count % 5 === 0 && s.player.nitro.length < RACE.maxNitro) s.player.nitro.push('normal');
+      startBoost(RACE.auto.extra + 1, 1.2, 'auto');
+      if (count % every !== 0) return false;
+      if (s.player.nitro.length < RACE.maxNitro) s.player.nitro.push('normal');
+      else startBoost(RACE.nitro.normal.extra, RACE.nitro.normal.time, 'normal');   // tank full: use it right away
+      return true;
     },
     /** Number pad answer for the current gate. Returns true when it was accepted. */
     answer(value) {
