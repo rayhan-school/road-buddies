@@ -1,6 +1,6 @@
 // Offline support. Bump VERSION whenever files change so devices pick up the update.
 // tests/pwa.test.js checks that every file under src/ and styles/ is listed in PRECACHE.
-const VERSION = 'rb-v26';
+const VERSION = 'rb-v28';
 const PRECACHE = [
   './',
   'index.html',
@@ -38,6 +38,7 @@ const PRECACHE = [
   'src/games/art.js',
   'src/games/colorByCode/colorScreen.js',
   'src/games/colorByCode/coloring.js',
+  'src/games/colorByCode/hive.js',
   'src/games/colorByCode/pictures.js',
   'src/games/maze/linkGen.js',
   'src/games/maze/linkScreen.js',

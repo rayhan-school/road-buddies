@@ -4,6 +4,8 @@ import { t } from '../../data/i18n/index.js';
 import { getDifficulty } from '../../data/difficulty.js';
 import { getPicture, pictureSvg, stepPictures, finishedSvg } from './pictures.js';
 import { buildColoring, equationText } from './coloring.js';
+import { makeHive } from './hive.js';
+import { dotsSvg } from '../../ui/dotsSvg.js';
 import { renderTokens, questionSpeech } from '../../ui/signboard.js';
 import { roundStars, isRoundUnlocked } from '../../save/store.js';
 import { starsRow } from '../../ui/screens/map.js';
@@ -47,9 +49,13 @@ export function colorScreen(app, { difficulty, step, round = 0 }) {
   const profile = app.store.active();
   if (!profile) { queueMicrotask(() => app.go('home')); return { el: h('div.screen') }; }
   const diff = getDifficulty(difficulty);
-  const pic = getPicture((stepPictures[step] || stepPictures[0])[round]);
+  const picId = (stepPictures[step] || stepPictures[0])[round];
   const rng = createRng();
-  const puzzle = buildColoring(pic, diff.steps[step], rng);
+  // the Bee Hive is made fresh each time; Easy uses dots instead of sums
+  const hive = picId === 'hive' ? makeHive(difficulty, diff.steps[step], rng) : null;
+  const pic = hive ? hive.pic : getPicture(picId);
+  const puzzle = hive ? hive.puzzle : buildColoring(pic, diff.steps[step], rng);
+  const rounds = (stepPictures[step] || stepPictures[0]).length;
   const fills = {};
   const misses = {};
   let mistakes = 0;
@@ -84,7 +90,7 @@ export function colorScreen(app, { difficulty, step, round = 0 }) {
   }
   function labels() {
     // unsolved parts show their equation; solved parts show the answer (so colour is never the only clue)
-    return Object.fromEntries(puzzle.regions.map((rg) => [rg.id, fills[rg.id] ? String(rg.value) : equationText(rg.q)]));
+    return Object.fromEntries(puzzle.regions.map((rg) => [rg.id, fills[rg.id] ? String(rg.value) : rg.q ? equationText(rg.q) : `@dots:${rg.value}`]));
   }
   function renderArt() {
     art.innerHTML = pictureSvg(pic, fills, { labels: labels() });
@@ -93,7 +99,7 @@ export function colorScreen(app, { difficulty, step, round = 0 }) {
       if (fills[rg.id]) g.classList.add('done');
       g.setAttribute('role', 'button');
       g.setAttribute('tabindex', fills[rg.id] ? '-1' : '0');
-      g.setAttribute('aria-label', fills[rg.id] ? String(rg.value) : questionSpeech(rg.q));
+      g.setAttribute('aria-label', fills[rg.id] || !rg.q ? String(rg.value) : questionSpeech(rg.q));
       g.addEventListener('click', () => tapRegion(rg, g));
       g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapRegion(rg, g); } });
     });
@@ -154,17 +160,17 @@ export function colorScreen(app, { difficulty, step, round = 0 }) {
     }
     card.append(
       h('button.cbc-close', { type: 'button', 'aria-label': t('btn.back'), html: icons.back, onclick: closeCard }),
-      h('div.eq.cbc-eq', { dir: 'ltr', html: renderTokens(q) }),
+      h('div.eq.cbc-eq', { dir: 'ltr', html: q ? renderTokens(q) : `<span class="banner-dots big">${dotsSvg([rg.value])}</span>` }),
       h('div.cbc-card-hint', {}, t('cbc.pickColor')),
       choices);
     card.hidden = false;
-    speech.say(questionSpeech(q));
+    speech.say(q ? questionSpeech(q) : t('cbc.howManyDots'));
   }
   function closeCard() { card.hidden = true; openRegion = null; }
 
   async function finish() {
     const stars = mistakes <= 1 ? 3 : mistakes <= 4 ? 2 : 1;   // progress-friendly: finishing always earns a star
-    app.store.recordGameRound(profile.id, 'colorByCode', difficulty, step, round, stars, 2);
+    app.store.recordGameRound(profile.id, 'colorByCode', difficulty, step, round, stars, rounds);
     const isNew = app.store.addSticker(profile.id, `cbc:${pic.id}`);
     sound.play('fanfare');
     confetti(el, { reduced: reduced || app.store.settings.calm });
@@ -179,8 +185,8 @@ export function colorScreen(app, { difficulty, step, round = 0 }) {
         h('div.result-buttons', {},
           iconButton(icons.replay, t('btn.replay'), () => app.go('colorByCode', { difficulty, step, round }), 'big'),
           iconButton(icons.book, t('album.title'), () => app.go('album'), 'big'),
-          round === 0
-            ? iconButton(icons.next, t('btn.next'), () => app.go('colorByCode', { difficulty, step, round: 1 }), 'big primary')
+          round + 1 < rounds
+            ? iconButton(icons.next, t('btn.next'), () => app.go('colorByCode', { difficulty, step, round: round + 1 }), 'big primary')
             : iconButton(icons.map, t('btn.back'), () => app.go('colorPick', { difficulty, step }), 'big primary'))));
     el.append(result);
   }

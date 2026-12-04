@@ -22,6 +22,7 @@ import { difficulties } from './data/difficulty.js';
 import { stickerArt } from './data/stickers.js';
 import { albumSources } from './ui/screens/album.js';
 import { pictures, finishedSvg } from './games/colorByCode/pictures.js';
+import { hiveThumb } from './games/colorByCode/hive.js';
 import { profiles } from './ui/screens/profiles.js';
 import { newProfile } from './ui/screens/newProfile.js';
 import { map } from './ui/screens/map.js';
@@ -77,7 +78,7 @@ const app = {
 };
 
 // Finished Color by Code pictures appear in the sticker album.
-albumSources.push(() => pictures.map((p) => ({ id: `cbc:${p.id}`, title: p.name, art: finishedSvg(p), text: '' })));
+albumSources.push(() => [...pictures, hiveThumb()].map((p) => ({ id: `cbc:${p.id}`, title: p.name, art: finishedSvg(p), text: '' })));
 albumSources.push(() => puzzleCards.flatMap((c) => difficulties.map((d) => ({ id: `pz:${c.id}-${d.id}`, title: `${t(c.nameKey)} · ${t(d.nameKey)}`, art: stickerArt.mazeTrophy(d.id), text: '' }))));
 // Maze trophies: one per difficulty and level step.
 albumSources.push(() => mazeKinds.flatMap((k) => difficulties.map((d) => ({ id: `maze:${k.id}-${d.id}`, title: `${t(k.nameKey)} · ${t(d.nameKey)}`, art: stickerArt.mazeTrophy(d.id), text: '' }))));

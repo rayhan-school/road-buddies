@@ -1,3 +1,4 @@
+import { hiveThumb } from './hive.js';
 // Color by Code pictures: original drawings split into regions (400 x 300 box).
 // Each region: { id, slot (index into colors), shape (SVG element, no fill), label: [x, y], fs (label size) }.
 // deco: extra lines/details drawn on top that are not coloured (eyes, antennae, stars).
@@ -102,16 +103,21 @@ export const pictures = [
   },
 ];
 
-export const getPicture = (id) => pictures.find((p) => p.id === id) || pictures[0];
+export const getPicture = (id) => pictures.find((p) => p.id === id) || (id === 'hive' ? hiveThumb() : pictures[0]);
 /** Which pictures belong to each level step (2 per step). */
-export const stepPictures = [['car', 'icecream'], ['flower', 'elephant'], ['butterfly', 'rocket']];
+export const stepPictures = [['car', 'icecream', 'hive'], ['flower', 'elephant', 'hive'], ['butterfly', 'rocket', 'hive']];
 
 /** Full SVG of a picture. fills: { regionId: colour } (unfilled regions are white). */
 export function pictureSvg(pic, fills = {}, { labels = null, size = null } = {}) {
   const body = pic.regions.map((rg) => {
     const fill = fills[rg.id] || '#FFFFFF';
     const lab = labels?.[rg.id];
-    const text = lab ? `<text x="${rg.label[0]}" y="${rg.label[1]}" font-size="${rg.fs}" text-anchor="middle" class="cbc-label" pointer-events="none">${lab}</text>` : '';
+    let text = lab ? `<text x="${rg.label[0]}" y="${rg.label[1]}" font-size="${rg.fs}" text-anchor="middle" class="cbc-label" pointer-events="none">${lab}</text>` : '';
+    if (lab && lab.startsWith('@dots:')) {   // a dice pattern of dots instead of an equation
+      const n = Number(lab.slice(6)), [cx, cy] = [rg.label[0], rg.label[1] - 6], s = 9;
+      const P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]] }[n] || [];
+      text = `<g pointer-events="none">${P.map(([dx, dy]) => `<circle cx="${cx + dx * s}" cy="${cy + dy * s}" r="4.5" fill="#2B2140"/>`).join('')}</g>`;
+    }
     return `<g class="cbc-region" data-r="${rg.id}" fill="${fill}" stroke="#2B2140" stroke-width="3" stroke-linejoin="round">${rg.shape}</g>${text}`;
   }).join('');
   const sz = size ? `width="${size}" height="${Math.round((size * 3) / 4)}"` : '';

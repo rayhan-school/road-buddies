@@ -211,6 +211,7 @@ export default {
   'race.newPage': 'New story page!',
   'album.title': 'Sticker album',
   'cbc.pick': 'Pick a picture',
+  'cbc.howManyDots': 'How many dots? Pick that crayon!',
   'cbc.start': 'Tap a part of the picture and solve it!',
   'cbc.pickColor': 'Which crayon is the answer?',
   'cbc.crayons': 'Crayons',

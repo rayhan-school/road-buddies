@@ -14,7 +14,8 @@ test('6 pictures with valid regions, every colour used', () => {
     for (let s = 0; s < p.colors.length; s++) assert.ok(p.regions.some((r) => r.slot === s), `${p.id}: colour ${s} unused`);
     assert.ok(pictureSvg(p).startsWith('<svg') && finishedSvg(p).includes(p.colors[0]));
   }
-  assert.deepEqual(stepPictures.flat().sort(), pictures.map((p) => p.id).sort());
+  assert.deepEqual(stepPictures.flat().filter((id) => id !== 'hive').sort(), pictures.map((p) => p.id).sort());
+  assert.ok(stepPictures.every((s) => s.includes('hive')), 'every step ends with a Bee Hive');
 });
 
 for (const d of difficulties) for (const step of d.steps) {
@@ -33,3 +34,18 @@ for (const d of difficulties) for (const step of d.steps) {
     }
   });
 }
+
+import { makeHive } from '../src/games/colorByCode/hive.js';
+test('Bee Hive: Easy cells are dots 1-4; harder levels get sums whose answers match the colours', () => {
+  for (const d of difficulties) for (let seed = 0; seed < 15; seed++) {
+    const { pic, puzzle, dots } = makeHive(d.id, d.steps[0], createRng(seed));
+    assert.equal(dots, d.id === 'easy');
+    assert.equal(pic.regions.length, puzzle.regions.length);
+    for (const s of pic.colors.keys()) assert.ok(pic.regions.filter((r) => r.slot === s).length >= 2, 'each colour at least twice');
+    for (const rg of puzzle.regions) {
+      const want = puzzle.legend.find((l) => l.slot === rg.slot).value;
+      if (dots) { assert.ok(rg.value >= 1 && rg.value <= 4); assert.equal(rg.value, want); }
+      else assert.equal(rg.q.answer, want);
+    }
+  }
+});
