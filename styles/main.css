@@ -759,3 +759,10 @@ html.reduce-motion .bubble.show { animation: none !important; opacity: 1; }
 @media (max-height: 520px) { .pit-help { font-size: 14px; } }
 .map .world-desc { max-width: 108px; font-size: 13px; }
 .map .world-path { flex-wrap: nowrap; gap: clamp(8px, 1.6vw, 24px); }
+
+/* ===== Pop the number ===== */
+.pop-chip { display: inline-flex; align-items: center; gap: 8px; background: #fff; border-radius: 30px; padding: 6px 14px 6px 6px; box-shadow: var(--shadow); font-weight: 800; font-size: 18px; }
+.pop-chip.bump { animation: bump calc(300ms * var(--dur)); }
+.pop-chip b { background: #FFE066; border-radius: 12px; padding: 0 8px; }
+.pop-sign { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--ink); display: grid; place-items: center; font-size: 22px; font-weight: 900; background: #fff; }
+@media (max-height: 520px) { .pop-chip { font-size: 14px; padding: 4px 10px 4px 4px; } .pop-sign { width: 32px; height: 32px; font-size: 18px; } }

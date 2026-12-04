@@ -29,7 +29,9 @@ export function createRenderer(canvas, theme) {
     cx = W / 2;
   }
   const scale = (d) => K / (K + Math.max(d, -K * 0.7));
-  const proj = (lx, d) => { const s = scale(d); return { x: cx + lx * lane * s, y: horizon + (baseY - horizon) * s, s, u: lane * s }; };
+  let curve = 0;           // current bend, set each frame from the road position (wavy road)
+  const bend = (d) => (d > 0 ? curve * d * d * 0.0065 : 0);   // lanes of sideways shift at distance d (0 at the car)
+  const proj = (lx, d) => { const s = scale(d); return { x: cx + (lx + bend(d)) * lane * s, y: horizon + (baseY - horizon) * s, s, u: lane * s }; };
 
   function quad(x1, y1, x2, y2, x3, y3, x4, y4, color) {
     ctx.fillStyle = color; ctx.beginPath();
@@ -45,7 +47,8 @@ export function createRenderer(canvas, theme) {
       const odd = Math.floor((dN + s.offset) / BAND + 0.5) % 2 === 0;
       ctx.fillStyle = odd ? P.grassA : P.grassB;
       ctx.fillRect(0, f.y, W, n.y - f.y + 1);
-      const ex = (lx, p) => cx + lx * lane * p.s;
+      const ex = (lx, p) => cx + (lx + p.b) * lane * p.s;
+      n.b = bend(Math.max(dN, 0)); f.b = bend(dF);
       // rumble strips + road
       quad(ex(-1.62, n), n.y, ex(1.62, n), n.y, ex(1.62, f), f.y, ex(-1.62, f), f.y, odd ? P.rumbleA : P.rumbleB);
       quad(ex(-1.5, n), n.y, ex(1.5, n), n.y, ex(1.5, f), f.y, ex(-1.5, f), f.y, odd ? P.road : P.roadB);
@@ -136,6 +139,25 @@ export function createRenderer(canvas, theme) {
     });
   }
 
+  let signHits = [];
+  function drawSign(sc, p, t) {
+    if (sc.popped && t - sc.popped > 0.5) return;
+    const u = p.u, post = u * 0.9, r = u * 0.3;
+    const wob = sc.wobble && t - sc.wobble < 0.4 ? Math.sin((t - sc.wobble) * 40) * 0.15 : 0;
+    const grow = sc.popped ? 1 + (t - sc.popped) * 2 : 1;
+    ctx.save();
+    ctx.globalAlpha = sc.popped ? Math.max(0, 1 - (t - sc.popped) * 2) : 1;
+    ctx.translate(p.x, p.y); ctx.rotate(wob);
+    ctx.fillStyle = '#8A93A3'; ctx.fillRect(-u * 0.03, -post, u * 0.06, post);
+    ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#2B2140'; ctx.lineWidth = Math.max(2, u * 0.04);
+    ctx.beginPath(); ctx.arc(0, -post - r * 0.6, r * grow, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2B2140'; ctx.font = `900 ${Math.round(r * 1.15 * grow)}px "Trebuchet MS", system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(sc.value), 0, -post - r * 0.55);
+    ctx.restore();
+    if (!sc.popped && sc.d > 1.5) signHits.push({ sc, x0: p.x - r * 1.5, x1: p.x + r * 1.5, y0: p.y - post - r * 2.2, y1: p.y - post + r });
+  }
+
   function drawFriend(img, x, y, u, bob) {
     if (!img) return;
     const hgt = u * 1.25, wid = (hgt * 120) / 190;
@@ -149,21 +171,34 @@ export function createRenderer(canvas, theme) {
     get size() { return { W, H }; },
     get car() { return carScreen; },
     proj,
+    /** A number sign under the finger (tap a little generously), or null. */
+    get signs() { return signHits; },
+    signAt(x, y) { const hit = signHits.find((b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1); return hit ? hit.sc : null; },
     hitTest(x, y) { return hit.find((b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1)?.lane ?? null; },
     gateDisc(laneX) { return hit.find((b) => b.lane === laneX) || null; },
 
-    draw(s, { faceImg, accent, accentDark, friendImgs, reduced, effects, sprites: sprites2, carExtra }) {
+    draw(s, { faceImg, accent, accentDark, friendImgs, reduced, effects, sprites: sprites2, carExtra, crowd }) {
       const t = s.t;
       ctx.clearRect(0, 0, W, H);
       theme.background.sky(ctx, W, horizon, t, reduced, P);
-      theme.background.hills(ctx, W, horizon, -s.carX * 40, P);
+      // gentle waves: the bend changes slowly as you drive (calmer when motion is reduced)
+      curve = (Math.sin(s.offset / 34) * 0.75 + Math.sin(s.offset / 13 + 1) * 0.25) * (reduced ? 0.4 : 1);
+      theme.background.hills(ctx, W, horizon, -s.carX * 40 - curve * 160, P);
       drawRoad(s);
 
       // collect sprites and draw far -> near
       const sprites = [];
+      signHits = [];
       for (const sc of s.scenery) sprites.push({ d: sc.d, draw: () => {
         const p = proj(sc.x, sc.d);
         if (p.y < horizon - 2 || p.x < -p.u * 2 || p.x > W + p.u * 2) return;
+        if (sc.kind === 'friend') {
+          if (sc.d < 1.2) return;   // too close: would cover the screen edge
+          const imgs = crowd?.[sc.who % (crowd.length || 1)];
+          if (imgs) drawFriend(imgs[Math.floor(t * 2 + sc.who) % 2 ? 'wave' : 'cheer'] || imgs.idle, p.x, p.y, p.u * 0.75, reduced ? 0 : Math.abs(Math.sin(t * 4 + sc.who)) * p.u * 0.06);
+          return;
+        }
+        if (sc.kind === 'sign') { drawSign(sc, p, t); return; }
         theme.scenery.find((k) => k.type === sc.kind)?.draw(ctx, p.x, p.y, p.u);
       } });
       const g = s.gate;

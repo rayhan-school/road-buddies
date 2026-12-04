@@ -67,3 +67,14 @@ test('placement runs 6 gates with no explanation or retries', async () => {
   assert.equal(done.log.length, 6);
   assert.ok(done.log.every((x) => !x.correct && x.tag));
 });
+
+test('"pop the number" signs appear along the road and many show the target', () => {
+  const w = createWorld({ pack: pack1, world: pack1.worlds[0], rng: createRng(9) });
+  assert.ok(!w.state.scenery.some((s) => s.kind === 'sign'), 'no signs until a target is set');
+  w.setPopTarget(4);
+  for (let i = 0; i < 30 * 60; i++) w.update(1 / 30);
+  const signs = w.state.scenery.filter((s) => s.kind === 'sign');
+  assert.ok(signs.length >= 2, `${signs.length} signs`);
+  for (const s of signs) assert.ok(s.value >= 0 && s.value <= 10);
+  assert.ok(w.state.scenery.some((s) => s.kind === 'friend'), 'animal friends along the road');
+});

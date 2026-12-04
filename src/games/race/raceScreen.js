@@ -95,10 +95,12 @@ export function raceScreen(app, params) {
   const totalW = types.reduce((a, k) => a + (k.weight || 1), 0);
   const pickType = () => { let r = rng.next() * totalW; for (const k of types) { r -= k.weight || 1; if (r <= 0) return k; } return types[0]; };
   const scenery = [];
-  for (const side of [-1, 1]) for (let d = -2; d < 60; d += 2.6 + rng.next() * 3) {
+  const placeScenery = (sc) => {
+    if (rng.next() < 0.22) return Object.assign(sc, { kind: 'friend', x: sc.side * (2.3 + rng.next() * 0.6), who: rng.int(0, 9) });
     const k = pickType();
-    scenery.push({ side, pos: d, kind: k.type, x: side * (k.far ? 5 + rng.next() * 1.5 : 2.9 + rng.next() * 2.4) });
-  }
+    return Object.assign(sc, { kind: k.type, x: sc.side * (k.far ? 5 + rng.next() * 1.5 : 2.9 + rng.next() * 2.4) });
+  };
+  for (const side of [-1, 1]) for (let d = -2; d < 60; d += 2.6 + rng.next() * 3) scenery.push(placeScenery({ side, pos: d }));
 
   const race = createRace({
     step: stepCfg, difficulty, range: diff.range, rivals, rng,
@@ -289,17 +291,14 @@ export function raceScreen(app, params) {
     const typedValues = g?.typed ? (g.result ? [0, 1, 2].map((i) => (i === g.result.lane + 1 ? g.q.answer : '')) : ['?', '?', '?']) : null;
     const gateView = g && g.q && g.pos - p.pos < RACE.showAt + 6 ? { d: g.pos - p.pos, values: typedValues || g.values, result: g.result, reveal: g.reveal, q: g.q } : null;
     for (const sc of scenery) {
-      if (sc.pos - p.pos < -2.5) {
-        const k = pickType();
-        Object.assign(sc, { pos: sc.pos + 62.5, kind: k.type, x: sc.side * (k.far ? 5 + rng.next() * 1.5 : 2.9 + rng.next() * 2.4) });
-      }
+      if (sc.pos - p.pos < -2.5) { sc.pos += 62.5; placeScenery(sc); }
     }
     const finishD = s.length - p.pos;
     return {
       t: s.t, offset: p.pos, carX: p.x, lane: p.lane, speed: s.phase === 'race' || s.phase === 'finish' ? p.speed : 0,
       phase: race.asking && !g?.committed ? 'hold' : 'race',
       gate: gateView,
-      scenery: scenery.map((sc) => ({ d: sc.pos - p.pos, x: sc.x, kind: sc.kind })),
+      scenery: scenery.map((sc) => ({ d: sc.pos - p.pos, x: sc.x, kind: sc.kind, who: sc.who })),
       friendsMood: g?.result?.correct ? 'cheer' : 'wave',
       finishD: finishD < 60 ? finishD : null,
     };
@@ -341,7 +340,8 @@ export function raceScreen(app, params) {
     }));
     const fanPair = [fans[questionIdx % fans.length], fans[(questionIdx + 2) % fans.length]].map((c) => fanImgs[c.id]).filter(Boolean);
     if (race.state.waiting && !pad.open && !overlay.querySelector('.pit')) restoreQuestion();   // never stuck at a gate
-    renderer.draw(view(), { faceImg, accent: color.hex, accentDark: color.dark, friendImgs: fanPair, reduced, effects: fx, sprites, carExtra: drawExtras });
+    renderer.draw(view(), { faceImg, accent: color.hex, accentDark: color.dark, friendImgs: fanPair, reduced, effects: fx, sprites, carExtra: drawExtras,
+      crowd: fans.map((c) => fanImgs[c.id]).filter(Boolean) });
     updateHud();
   });
 

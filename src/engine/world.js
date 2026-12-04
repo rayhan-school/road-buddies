@@ -35,7 +35,9 @@ export function createWorld({ pack, world, rng, calm = false, hooks = {}, levelF
     settle: 0, idle: 0, nextPrompt: TUNING.promptAfter,
     scenery: [],
     friendsMood: 'wave',    // wave | cheer | idle
+    popTarget: null,        // "Pop the number": the number to tap on the road signs (null = no signs)
   };
+  let signId = 0;
 
   // roadside decorations, spaced along both sides
   for (const side of [-1, 1]) {
@@ -43,7 +45,13 @@ export function createWorld({ pack, world, rng, calm = false, hooks = {}, levelF
   }
   function newScenery(side, d) {
     const r = rng.next();
-    const kind = r < 0.15 ? 'house' : r < 0.55 ? 'tree' : r < 0.78 ? 'bush' : 'flowers';
+    // number signs ("pop the number") and animal friends stand close to the road
+    if (s.popTarget !== null && r < 0.22) {
+      const value = rng.next() < 0.45 ? s.popTarget : rng.int(0, 10);
+      return { side, d, kind: 'sign', x: side * (1.95 + rng.next() * 0.3), value, popped: 0, wobble: 0, id: ++signId };
+    }
+    if (r < 0.38) return { side, d, kind: 'friend', x: side * (2.25 + rng.next() * 0.6), who: rng.int(0, 9) };
+    const kind = r < 0.48 ? 'house' : r < 0.72 ? 'tree' : r < 0.86 ? 'bush' : 'flowers';
     const lx = kind === 'house' ? 5 + rng.next() * 1.5 : kind === 'flowers' ? 1.95 + rng.next() * 0.3 : 3 + rng.next() * 2.4;
     return { side, d, kind, x: side * lx };
   }
@@ -112,6 +120,16 @@ export function createWorld({ pack, world, rng, calm = false, hooks = {}, levelF
 
   const api = {
     state: s,
+    /** Turn on the "pop the number" road signs with this target (signs appear as new scenery comes in). */
+    setPopTarget(n) {
+      s.popTarget = n;
+      // signs already on the road switch to the new game; some scenery becomes signs right away
+      for (const sc of s.scenery) {
+        if (sc.d < 6) continue;
+        if (sc.kind === 'sign') Object.assign(sc, { value: rng.next() < 0.45 ? n : rng.int(0, 10), popped: 0 });
+        else if (sc.kind !== 'house' && rng.next() < 0.2) Object.assign(sc, { kind: 'sign', x: sc.side * (1.95 + rng.next() * 0.3), value: rng.next() < 0.5 ? n : rng.int(0, 10), popped: 0, wobble: 0, id: ++signId });
+      }
+    },
     steer(dir) {
       if (['pass', 'explain', 'finish', 'ended'].includes(s.phase)) return;
       const next = Math.max(-1, Math.min(1, s.lane + dir));

@@ -213,6 +213,8 @@ export default {
   'maze.oops': 'Oops! Back up and try again.',
   'maze.done': 'You found the way!',
   'maze.newTrophy': 'New maze trophy in your album!',
+  'pop.label': 'Pop the {n}s!',
+  'pop.five': 'Five pops! Here is a bonus star!',
   'deco.title': 'Decorate your car!',
   'deco.say': 'Three right answers! Pick something for your car!',
   'deco.nice': 'Ooh, that looks great!',

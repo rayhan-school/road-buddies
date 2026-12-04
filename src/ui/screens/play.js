@@ -40,7 +40,8 @@ export function play(app, { worldIndex = 0, placement = false }) {
   const canvas = h('canvas.road', { 'aria-hidden': 'true' });
   const rewardCount = h('b', {}, '0');
   const rewardBox = h('div.reward-total.hud-reward', {}, h('span.reward-icon', { html: theme.reward.icon }), rewardCount);
-  const hud = h('div.hud-left', {}, iconButton(icons.home, t('btn.home'), () => app.go('map'), 'chrome-btn'), rewardBox);
+  const popChip = h('div.pop-chip', { 'aria-live': 'polite', hidden: true });
+  const hud = h('div.hud-left', {}, iconButton(icons.home, t('btn.home'), () => app.go('map'), 'chrome-btn'), rewardBox, popChip);
   const progress = h('div.progress', { 'aria-hidden': 'true' });
   const live = h('div.sr-only', { 'aria-live': 'polite' });
   const bubble = h('div.bubble', { 'aria-hidden': 'true' });
@@ -71,6 +72,33 @@ export function play(app, { worldIndex = 0, placement = false }) {
   let destroyed = false;
   let correctCount = 0;
   let decorating = false;
+  let popCount = 0;
+
+  // "Pop the number": tap the road signs that show the target number (a bonus, never required)
+  function newPopTarget() {
+    if (placement) return;
+    const max = Math.min(10, Math.max(5, world.numberSet.max));
+    let n = rng.int(1, max);
+    if (n === w.state.popTarget) n = n === max ? 1 : n + 1;
+    w.setPopTarget(n);
+    popChip.hidden = false;
+    popChip.innerHTML = `<span class="pop-sign">${n}</span><span>${t('pop.label', { n })}</span><b>${popCount}</b>`;
+  }
+  function tryPop(sc) {
+    const c = renderer.car;
+    if (sc.value === w.state.popTarget) {
+      sc.popped = w.state.t;
+      popCount++;
+      sound.play('collect');
+      fx.sparkles(c.x + (sc.x < 0 ? -c.w : c.w), c.y - c.w * 1.2, c.w * 0.25, calm ? 5 : 14);
+      popChip.querySelector('b').textContent = String(popCount);
+      popChip.classList.remove('bump'); void popChip.offsetWidth; popChip.classList.add('bump');
+      if (popCount % 5 === 0) { rewardCount.textContent = String(++shownRewards); sound.play('streak'); speech.say(t('pop.five'), buddy.voiceStyle, { queue: true }); }
+    } else {
+      sc.wobble = w.state.t;
+      sound.play('pop');
+    }
+  }
 
   // every 3 right answers: pick 1 of 3 decorations for your car (the road waits)
   function showDecorate() {
@@ -121,6 +149,7 @@ export function play(app, { worldIndex = 0, placement = false }) {
     levelFor: (skill) => (placement ? 0 : app.store.skill(profile.id, skill)?.level || 0),
     hooks: {
       onQuestion(q, { retry, index }) {
+        if (!retry && index % 3 === 0) newPopTarget();
         holder = others[index % others.length];
         friends = [others[(index + 1) % others.length], others[(index + 3) % others.length]].map((c) => bodyImgs[c.id]);
         // adaptive help from this child's mastery of the skill; a retry always gets full hints
@@ -215,6 +244,8 @@ export function play(app, { worldIndex = 0, placement = false }) {
     go: () => w.go(),
     tap: (x, y) => {
       sound.unlock();
+      const sign = renderer.signAt(x, y);
+      if (sign && !decorating) { tryPop(sign); return; }
       const lane = renderer.hitTest(x, y);
       const ph = w.state.phase;
       if (lane !== null && (ph === 'hold' || ph === 'approach')) w.chooseLane(lane);
@@ -228,11 +259,12 @@ export function play(app, { worldIndex = 0, placement = false }) {
     ctx.restore();
   };
   const loop = createLoop((dt) => { if (!decorating) w.update(dt); fx.update(dt); }, () => {
-    renderer.draw(w.state, { faceImg, accent: color.hex, accentDark: color.dark, friendImgs: friends, reduced, effects: fx, carExtra: drawDecorations });
+    renderer.draw(w.state, { faceImg, accent: color.hex, accentDark: color.dark, friendImgs: friends, reduced, effects: fx, carExtra: drawDecorations, crowd });
     const c = renderer.car;
     bubble.style.transform = `translate(${c.x}px, ${c.y - c.w * 1.25}px)`;
   });
 
+  const crowd = [];   // animal friends standing along the road
   const ro = new ResizeObserver(() => renderer.resize());
   ro.observe(canvas);
 
@@ -242,6 +274,7 @@ export function play(app, { worldIndex = 0, placement = false }) {
     ...others.flatMap((c) => POSES.map((p) => svgToImage(bodySvg(c, p, 180)).then((img) => { (bodyImgs[c.id] ||= {})[p] = img; }))),
   ]).then(() => {
     if (destroyed) return;
+    crowd.push(...others.map((c) => bodyImgs[c.id]));
     renderer.resize();
     renderProgress();
     loop.start();

@@ -91,6 +91,14 @@ No other game needs to change.
 missing number) and Hard (within 20, subtraction across ten, chains like 8 + 5 − 3, compare, "which one makes 12").
 Each has 3 steps. A step unlocks with 1 star on the step before; an adult can set the level per game or unlock everything.
 
+## Road Buddies extras
+
+- **Pop the number**: number signs stand along the road; tap the ones with the target number shown at the
+  top ("Pop the 4s!"). Every 5 pops gives a bonus star. A bonus only: never needed to finish.
+- **Decorate your car**: every 3 right answers the child picks 1 of 3 decorations (`src/data/rewards.js`,
+  22 of them in 5 kinds: paint, sticker, top, head, face). They show in Race too.
+- The road curves gently (less with calm mode / reduced motion) and animal friends cheer along it.
+
 ## Race
 
 - **Rival cars** live in `src/data/racers.js`: name, colours, shape, voice, pace and their (always kind) lines.
