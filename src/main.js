@@ -62,6 +62,7 @@ const app = {
     sound.setVolume(s.volume);
     sound.setMuted(!s.sound);
     speech.setEnabled(s.voice);
+    speech.setNarrator({ young: s.youngVoice, voiceName: s.voiceName });
     music.setEnabled(s.music && s.sound);
     if (s.music && s.sound && current?.name === 'play' && !music.playing) music.start(app.theme().music, { calm: s.calm });
     const cl = document.documentElement.classList;

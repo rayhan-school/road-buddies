@@ -2,6 +2,7 @@ import { h, iconButton, logo } from '../dom.js';
 import { icons } from '../icons.js';
 import { t, languages } from '../../data/i18n/index.js';
 import { branding } from '../../data/branding.js';
+import { speech } from '../../audio/speech.js';
 import { packs, getPack } from '../../data/packs/index.js';
 import { getCharacter } from '../../data/characters.js';
 import { profileBadge } from './profiles.js';
@@ -46,7 +47,7 @@ export function adult(app) {
     for (const p of list) {
       row.append(h('button.player-pick', {
         type: 'button', 'aria-pressed': String(p.id === selId),
-        'aria-label': `${getCharacter(p.animal).name}, ${t('color.' + p.color)}`,
+        'aria-label': `${p.name || getCharacter(p.animal).name}, ${t('color.' + p.color)}`,
         onclick: () => { selId = p.id; render(); },
       }, profileBadge(p, 64)));
     }
@@ -103,8 +104,16 @@ export function adult(app) {
       return h('div.level-row', {}, h('span.level-game', {}, t(g.nameKey)), seg);
     });
 
+    const nameIn = h('input.name-input.small-input', { type: 'text', maxlength: '16', value: p.name || '', 'aria-label': t('about.name'), placeholder: t('about.namePlaceholder') });
+    nameIn.addEventListener('change', () => { store.updateProfile(p.id, { name: nameIn.value }); render(); });
+    const ageRow = h('div.chip-row');
+    for (let a = 4; a <= 10; a++) ageRow.append(h('button.chip', { type: 'button', 'aria-pressed': String(p.age === a),
+      onclick: () => { store.updateProfile(p.id, { age: p.age === a ? null : a }); render(); } }, String(a)));
+
     return section(t('adult.players'),
       row,
+      h('div.about-row', {}, h('span.about-label', {}, t('about.name')), nameIn),
+      h('div.about-row', {}, h('span.about-label', {}, t('about.age')), ageRow),
       h('h3', {}, t('adult.gameLevels')), ...levelRows,
       h('h3', {}, t('adult.pack')), packRow,
       h('h3', {}, t('adult.progress')), h('div.table-wrap', {}, table),
@@ -113,6 +122,16 @@ export function adult(app) {
       h('div.btn-row.danger-row', {},
         confirmButton(t('adult.reset'), () => { store.resetProgress(p.id); render(); }),
         confirmButton(t('adult.remove'), () => { store.removeProfile(p.id); selId = null; render(); })));
+  }
+
+  // choose which of this device's voices reads the questions, and try it
+  function voicePicker() {
+    const sel = h('select.voice-select', { 'aria-label': t('adult.voiceChoice') });
+    sel.append(h('option', { value: '' }, t('adult.voiceAuto')));
+    for (const v of speech.listVoices()) sel.append(h('option', { value: v.name, selected: store.settings.voiceName === v.name || null }, v.name));
+    sel.addEventListener('change', () => { store.updateSettings({ voiceName: sel.value || null }); app.applySettings(); });
+    const tryBtn = h('button.text-btn', { type: 'button', onclick: () => speech.say(t('adult.voiceTry')) }, t('adult.voiceTryBtn'));
+    return h('div.about-row', {}, h('span', {}, t('adult.voiceChoice')), sel, tryBtn);
   }
 
   function settingsPanel() {
@@ -129,6 +148,8 @@ export function adult(app) {
       toggle(t('adult.sound'), s.sound, (v) => set({ sound: v })),
       h('label.toggle', {}, h('span', {}, t('adult.volume')), vol),
       toggle(t('adult.voice'), s.voice, (v) => set({ voice: v })),
+      toggle(t('adult.youngVoice'), s.youngVoice, (v) => set({ youngVoice: v })),
+      voicePicker(),
       toggle(t('adult.music'), s.music, (v) => set({ music: v })),
       toggle(t('adult.calm'), s.calm, (v) => set({ calm: v })),
       toggle(t('adult.reducedMotion'), s.reducedMotion, (v) => set({ reducedMotion: v })),

@@ -1,5 +1,6 @@
-// Local-only persistence. One localStorage key, versioned. No names or personal data:
-// a profile is just an animal + a colour (+ chosen theme and progress).
+// Local-only persistence. One localStorage key, versioned. Nothing ever leaves the device.
+// A profile is an animal + a colour, plus an optional nickname and age that a grown-up
+// can enter so several children can share one tablet.
 import { updateSkill } from '../math/mastery.js';
 
 export const STORAGE_KEY = 'roadbuddies.v1';
@@ -9,7 +10,9 @@ const VERSION = 1;
 export const defaultSettings = () => ({
   sound: true, volume: 0.7, voice: true, music: true,
   calm: false, reducedMotion: false, highContrast: false, lang: 'en',
-  presentsVoice: true,   // "Rayhan School presents" spoken softly on the opening
+  presentsVoice: true,
+  youngVoice: true,      // narrator reads equations in a higher, cheerful voice
+  voiceName: null,       // a specific device voice chosen by a grown-up (null = automatic)   // "Rayhan School presents" spoken softly on the opening
   twoPlayers: false,     // Race: two children take turns on one tablet
   hardTimer: false,      // Race on Hard only: optional timer
 });
@@ -43,15 +46,20 @@ export function createStore(storage = globalThis.localStorage) {
     setActive(id) { state.activeId = id; persist(); },
     canAddProfile: () => state.profiles.length < MAX_PROFILES,
 
-    addProfile({ animal, color, theme, pack = 'pack1' }) {
+    addProfile({ animal, color, theme, pack = 'pack1', name = '', age = null }) {
       if (state.profiles.length >= MAX_PROFILES) return null;
-      const p = { id: `p${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`, animal, color, theme, pack, progress: {}, skills: {}, rewards: 0, games: {}, gameLevel: {}, stickers: [] };
+      const p = { id: `p${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`, animal, color, theme, pack, progress: {}, skills: {}, rewards: 0, games: {}, gameLevel: {}, stickers: [],
+        name: cleanName(name), age: age ? Number(age) : null };
+      // a sensible starting level for the hub games, from the age (a grown-up can change it)
+      const lvl = levelForAge(p.age);
+      if (lvl) for (const g of ['race', 'maze', 'colorByCode']) p.gameLevel[g] = lvl;
       state.profiles.push(p);
       state.activeId = p.id;
       persist();
       return p;
     },
     updateProfile(id, patch) {
+      if ('name' in patch) patch = { ...patch, name: cleanName(patch.name) };
       const p = state.profiles.find((x) => x.id === id);
       if (p) { Object.assign(p, patch); persist(); }
       return p;
@@ -185,6 +193,11 @@ export function isWorldUnlocked(profile, pack, index) {
 }
 
 export const worldStars = (profile, packId, worldId) => profile?.progress?.[packId]?.[worldId]?.stars ?? 0;
+
+export const cleanName = (s) => String(s || '').replace(/[<>&"]/g, '').trim().slice(0, 16);
+export const levelForAge = (age) => (!age ? null : age <= 6 ? 'easy' : age === 7 ? 'medium' : 'hard');
+/** What to call the child: their nickname, or their buddy's name. */
+export const displayName = (profile, buddyName = '') => profile?.name || buddyName;
 
 export const gameLevel = (profile, gameId) => profile?.gameLevel?.[gameId] || 'easy';
 export const gameStars = (profile, gameId, diffId, step) => profile?.games?.[gameId]?.[diffId]?.[step]?.stars ?? 0;

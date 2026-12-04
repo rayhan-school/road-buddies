@@ -70,7 +70,7 @@ export function play(app, { worldIndex = 0, placement = false }) {
 
   const speakQuestion = (prefix = '') => {
     const q = w.state.question;
-    if (q) speech.say(`${prefix} ${questionSpeech(q)}`.trim(), holder.voiceStyle);
+    if (q) speech.say(`${prefix} ${questionSpeech(q)}`.trim());
   };
   function showBubble(text) {
     bubble.innerHTML = `${icons.star}<span>${text}</span>`;

@@ -17,10 +17,16 @@ test('profiles persist and are limited to 6', () => {
   assert.equal(reloaded.profiles().length, MAX_PROFILES);
 });
 
-test('profiles hold no personal data, only animal + colour', () => {
+test('profiles: nickname and age are optional; age sets a starting level', () => {
   const s = createStore(memStorage());
   const p = s.addProfile({ animal: 'cat', color: 'red', theme: 'cars' });
-  assert.deepEqual(Object.keys(p).sort(), ['animal', 'color', 'gameLevel', 'games', 'id', 'pack', 'progress', 'rewards', 'skills', 'stickers', 'theme']);
+  assert.deepEqual(Object.keys(p).sort(), ['age', 'animal', 'color', 'gameLevel', 'games', 'id', 'name', 'pack', 'progress', 'rewards', 'skills', 'stickers', 'theme']);
+  assert.equal(p.name, ''); assert.equal(p.age, null);
+  const q = s.addProfile({ animal: 'bear', color: 'blue', theme: 'cars', name: '  <Sara>  ', age: 8 });
+  assert.equal(q.name, 'Sara');
+  assert.equal(q.gameLevel.race, 'hard');
+  assert.equal(s.addProfile({ animal: 'bear', color: 'blue', name: 'A very very long nickname here' }).name.length, 16);
+  assert.equal(s.addProfile({ animal: 'bear', color: 'blue', age: 6 }).gameLevel.maze, 'easy');
 });
 
 test('best stars are kept and unlock the next world', () => {

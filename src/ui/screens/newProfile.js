@@ -8,9 +8,10 @@ import { speech } from '../../audio/speech.js';
 import { sound } from '../../audio/sound.js';
 import { svgToImage } from '../draw.js';
 
-// Three picture-only steps: buddy -> colour -> road theme. No text needed to choose.
+// Steps: about you (nickname and age, both optional; a grown-up can help) -> buddy -> colour -> road.
+// Everything in "about you" is optional and stays on this device.
 export function newProfile(app) {
-  const pick = { animal: null, color: null, theme: null };
+  const pick = { animal: null, color: null, theme: null, name: '', age: null };
   let step = 0;
   const body = h('div.step');
   const backBtn = iconButton(icons.back, t('btn.back'), () => {
@@ -24,9 +25,30 @@ export function newProfile(app) {
   function show(n) {
     step = n;
     backBtn.hidden = n === 0 && !app.store.profiles().length;
-    dots.innerHTML = [0, 1, 2].map((i) => `<span class="${i === n ? 'on' : ''}"></span>`).join('');
+    dots.innerHTML = [0, 1, 2, 3].map((i) => `<span class="${i === n ? 'on' : ''}"></span>`).join('');
     body.innerHTML = '';
-    [companionStep, colorStep, themeStep][n]();
+    [aboutStep, companionStep, colorStep, themeStep][n]();
+  }
+
+  function aboutStep() {
+    const input = h('input.name-input', { type: 'text', maxlength: '16', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false',
+      placeholder: t('about.namePlaceholder'), 'aria-label': t('about.name'), value: pick.name });
+    input.addEventListener('input', () => { pick.name = input.value; });
+    const ages = h('div.chip-row', { role: 'group', 'aria-label': t('about.age') });
+    for (let a = 4; a <= 10; a++) {
+      const b = h('button.chip', { type: 'button', 'aria-pressed': String(pick.age === a),
+        onclick: () => { sound.play('pop'); pick.age = pick.age === a ? null : a; ages.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(Number(x.textContent) === pick.age))); } }, String(a));
+      ages.append(b);
+    }
+    const go = iconButton(icons.check, t('btn.ok'), () => { pick.name = input.value; if (pick.name) speech.say(t('about.hi', { name: pick.name.trim() })); show(1); }, 'go-btn big-go');
+    body.append(
+      h('h1.title', {}, t('about.title')),
+      h('div.about-form', {},
+        h('label.about-row', {}, h('span.about-label', {}, t('about.name')), input),
+        h('div.about-row', {}, h('span.about-label', {}, t('about.age')), ages)),
+      h('p.small', {}, t('about.private')),
+      go);
+    speech.say(t('about.say'));
   }
 
   function companionStep() {
@@ -39,7 +61,7 @@ export function newProfile(app) {
           pick.animal = ch.id;
           speech.say(`${ch.name}!`, ch.voiceStyle);
           e.currentTarget.classList.add('chosen');
-          setTimeout(() => show(1), 550);
+          setTimeout(() => show(2), 550);
         },
       }, h('span.face', { html: faceSvg(ch, 130) }), h('span.card-name', {}, ch.name)));
     }
@@ -59,7 +81,7 @@ export function newProfile(app) {
       const c = getColor(pick.color || 'blue');
       theme.vehicle(ctx, { x: 180, y: 285, w: 280, accent: c.hex, accentDark: c.dark, faceImg });
     }
-    const go = iconButton(icons.check, t('btn.ok'), () => show(2), 'go-btn big-go');
+    const go = iconButton(icons.check, t('btn.ok'), () => show(3), 'go-btn big-go');
     go.hidden = !pick.color;
     const grid = h('div.pick-grid.swatches');
     for (const c of accentColors) {

@@ -25,13 +25,13 @@ export function map(app) {
     if (unlocked && stars === 0 && suggested < 0) suggested = i;
     const node = h(`button.world-node${unlocked ? '' : '.locked'}`, {
       type: 'button',
-      'aria-label': `${t('world.label', { n: i + 1 })}${unlocked ? '' : ', ' + t('world.locked')}`,
+      'aria-label': `${t('world.label', { n: i + 1 })}: ${t('skill.' + w.skill)}${unlocked ? '' : ', ' + t('world.locked')}`,
       disabled: !unlocked,
       onclick: () => app.go('play', { worldIndex: i }),
     },
     h('span.world-num', {}, String(i + 1)),
     h('span.world-icon', { html: unlocked ? worldIcon[w.icon] || icons.star : icons.lock }));
-    path.append(h('div.world-stop', { style: `--i:${i}` }, node, starsRow(stars)));
+    path.append(h('div.world-stop', { style: `--i:${i}` }, node, starsRow(stars), h('span.world-desc', {}, t('skill.' + w.skill))));
   });
   if (suggested >= 0) path.children[suggested].classList.add('suggested');
 

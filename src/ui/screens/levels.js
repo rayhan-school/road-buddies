@@ -35,9 +35,13 @@ export function levels(app, { gameId }) {
             game.start(app, { difficulty: diffId, step: i });
           },
         }, h('span.world-num', {}, String(i + 1)), h('span.world-icon', { html: open ? game.art : icons.lock })),
-        starsRow(gameStars(profile, gameId, diffId, i))));
+        starsRow(gameStars(profile, gameId, diffId, i)),
+        h('span.world-desc', {}, t('skill.' + s.skill))));
     });
+    diffInfo.textContent = t(`levelInfo.${diffId}`);
   }
+  const diffInfo = h('p.diff-info', { 'aria-live': 'polite' });
+  queueMicrotask(renderSteps);
   for (const d of difficulties) {
     const b = h(`button.diff-btn.diff-${d.id}`, {
       type: 'button', 'aria-pressed': String(d.id === diffId),
@@ -52,11 +56,10 @@ export function levels(app, { gameId }) {
     }, h('span.diff-icon', { html: chevrons(DIFF_ART[d.id]) }), h('span', {}, t(d.nameKey)));
     diffRow.append(b);
   }
-  renderSteps();
   const el = h('div.screen.menu.levels', {},
     iconButton(icons.home, t('btn.home'), () => app.go('home'), 'corner-home'),
     h('h1.title', {}, h('span.title-art', { html: game.art }), t(game.nameKey)),
-    diffRow, steps);
+    diffRow, diffInfo, steps);
   speech.say(t(game.nameKey));
   return { el };
 }

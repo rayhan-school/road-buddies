@@ -128,7 +128,7 @@ export function raceScreen(app, params) {
           sound.play('oops');
           sign.reveal(q);
           fx.puffs(disc.cx, disc.cy, disc.r);
-          speech.say(answerSpeech(q), { pitch: 1.1 });
+          speech.say(answerSpeech(q));
           live.textContent = answerSpeech(q);
         }
         renderNitro();
@@ -163,7 +163,7 @@ export function raceScreen(app, params) {
 
   function steer(d) { sound.unlock(); if (race.steer(d)) sound.play('lane'); }
   function fireNitro() { sound.unlock(); if (!race.useNitro()) { sound.play('pop'); btnNitro.classList.remove('wiggle'); void btnNitro.offsetWidth; btnNitro.classList.add('wiggle'); } }
-  function speakQuestion() { const g = race.current(); if (g?.q) speech.say(questionSpeech(g.q), { pitch: 1.1 }); }
+  function speakQuestion() { const g = race.current(); if (g?.q) speech.say(questionSpeech(g.q)); }
   function renderNitro() {
     const n = race.state.player.nitro;
     nitroPips.innerHTML = Array.from({ length: RACE.maxNitro }, (_, i) => `<span class="pip ${n[i] || ''}"></span>`).join('');
